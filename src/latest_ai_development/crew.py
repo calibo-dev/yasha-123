@@ -17,88 +17,6 @@ load_dotenv()
 
 secrets_manager = SecretsManager()
 
-
-def _bedrock_model_route(model_id: str) -> str:
-    if model_id.startswith("bedrock/"):
-        return model_id
-
-    return f"bedrock/{model_id}"
-
-
-def _bedrock_model_provider(model_id: str) -> str:
-    normalized = model_id.removeprefix("bedrock/").lower()
-
-    if normalized.startswith("arn:"):
-        normalized = normalized.rsplit("/", 1)[-1]
-
-    parts = normalized.split(".")
-    if len(parts) > 1 and parts[0] in {
-        "af","ap","apac","ca","eu","global","me","sa","us",
-    }:
-        return parts[1]
-
-    return parts[0]
-
-
-def _validate_bedrock_text_model(model_id: str) -> None:
-    normalized = model_id.removeprefix("bedrock/").lower()
-    non_text_markers = {
-        "embed","rerank","stable-","nova-canvas","nova-reel",
-    }
-
-    if any(marker in normalized for marker in non_text_markers):
-        raise ValueError(
-            "AWS Bedrock modelId must refer to a text-generating model for this CrewAI crew. "
-            f"Received '{model_id}'."
-        )
-
-
-def _bedrock_generation_kwargs(
-    model_id: str,
-    temperature: float,
-    top_p: float,
-    max_tokens: int,
-) -> Dict[str, Any]:
-    provider = _bedrock_model_provider(model_id)
-
-    if provider == "anthropic":
-        return {"max_tokens": max_tokens}
-
-    if provider == "amazon":
-        return {
-            "max_tokens": max_tokens,
-            "temperature": temperature,
-        }
-
-    standard_text_providers = {
-        "ai21",
-        "cohere",
-        "deepseek",
-        "google",
-        "meta",
-        "minimax",
-        "mistral",
-        "moonshot",
-        "moonshotai",
-        "nvidia",
-        "openai",
-        "qwen",
-        "twelvelabs",
-        "writer",
-        "zai",
-    }
-    if provider in standard_text_providers:
-        return {
-            "max_tokens": max_tokens,
-            "temperature": temperature,
-            "top_p": top_p,
-        }
-
-    raise ValueError(
-        f"Unsupported AWS Bedrock model provider '{provider}' from modelId '{model_id}'."
-    )
-
-
 def build_llm(
     provider: str,
     model_name: str,
@@ -215,21 +133,57 @@ def build_llm(
         )
 
     # If PROVIDER=AWSBEDROCK, use Amazon Bedrock via LiteLLM.
-    # The bearer token and model ID are supplied directly through environment variables.
     if provider == "AWSBEDROCK":
-        cloud_provider = os.getenv("CLOUD_PROVIDER", "").upper()
-        api_key = os.getenv("AWS_BEARER_TOKEN_BEDROCK")
-        region_name = os.getenv("AWS_REGION")
-        model_id = os.getenv("modelId")
+        def bedrock_model_route(model_id: str) -> str:
+            return f"bedrock/{model_id}"
 
-        if cloud_provider != "AWS":
-            raise ValueError(
-                "PROVIDER is set to AWSBEDROCK but CLOUD_PROVIDER must be set to AWS."
-            )
+        def bedrock_model_provider(model_id: str) -> str:
+            parts = model_id.lower().split(".")
+            if len(parts) > 1 and parts[0] in {
+                "af", "ap", "apac", "ca", "eu", "global", "me", "sa", "us",
+            }:
+                return parts[1]
+
+            return parts[0]
+
+        def validate_bedrock_text_model(model_id: str) -> None:
+            normalized = model_id.lower()
+            non_text_markers = {
+                "embed","rerank","stable-","nova-canvas","nova-reel",
+            }
+
+            if any(marker in normalized for marker in non_text_markers):
+                raise ValueError(
+                    "AWS Bedrock modelId must refer to a text-generating model for this CrewAI crew. "
+                    f"Received '{model_id}'."
+                )
+
+        def bedrock_generation_kwargs(model_id: str) -> Dict[str, Any]:
+            bedrock_provider = bedrock_model_provider(model_id)
+
+            if bedrock_provider == "anthropic":
+                return {"max_tokens": max_tokens}
+
+            if bedrock_provider == "amazon":
+                return {
+                    "max_tokens": max_tokens,
+                    "temperature": temperature,
+                }
+
+            return {
+                "max_tokens": max_tokens,
+                "temperature": temperature,
+                "top_p": top_p,
+            }
+
+        api_key_secret = os.getenv("API_KEY_SECRET",os.getenv("AWSBEDROCK_API_KEY_SECRET"),)
+        api_key = secrets_manager.get_secret(api_key_secret) if api_key_secret else None
+        region_name = os.getenv("AWS_REGION")
+        model_id = model_name or "us.anthropic.claude-opus-5"
 
         if not api_key:
             raise ValueError(
-                "PROVIDER is set to AWSBEDROCK but AWS_BEARER_TOKEN_BEDROCK is not set."
+                "PROVIDER is set to AWSBEDROCK but AWSBEDROCK_API_KEY_SECRET is not set or secret not found."
             )
 
         if not region_name:
@@ -237,29 +191,16 @@ def build_llm(
                 "PROVIDER is set to AWSBEDROCK but AWS_REGION is not set."
             )
 
-        if not model_id:
-            raise ValueError(
-                "PROVIDER is set to AWSBEDROCK but modelId is not set."
-            )
-
-        _validate_bedrock_text_model(model_id)
+        validate_bedrock_text_model(model_id)
 
         os.environ["AWS_BEARER_TOKEN_BEDROCK"] = api_key
-        os.environ["AWS_REGION"] = region_name
 
         bedrock_llm_kwargs = {
-            "model": _bedrock_model_route(model_id),
+            "model": bedrock_model_route(model_id),
             "api_key": api_key,
             "aws_region_name": region_name,
         }
-        bedrock_llm_kwargs.update(
-            _bedrock_generation_kwargs(
-                model_id=model_id,
-                temperature=temperature,
-                top_p=top_p,
-                max_tokens=max_tokens,
-            )
-        )
+        bedrock_llm_kwargs.update(bedrock_generation_kwargs(model_id))
 
         return LLM(**bedrock_llm_kwargs)
 

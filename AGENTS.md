@@ -12,7 +12,7 @@ The agent system is built on CrewAI 1.8.1 and uses:
   - `PROVIDER=ANTHROPICAI`: Uses Anthropic models (requires API key secret retrieval)
   - `PROVIDER=AZUREAI`: Uses Azure models (requires API key secret retrieval)
   - `PROVIDER=GEMINIAI`: Uses Gemini models (requires API key secret retrieval)
-  - `PROVIDER=AWSBEDROCK`: Uses Amazon Bedrock models with `AWS_BEARER_TOKEN_BEDROCK`
+  - `PROVIDER=AWSBEDROCK`: Uses Amazon Bedrock models (requires API key secret retrieval)
   - `PROVIDER=OLLAMA` (default): Uses Ollama with llama3.2 model
 - **Process Type**: Sequential
 - **Framework**: CrewAI with FastAPI integration
@@ -141,9 +141,8 @@ run_with_trigger '<json_payload>'
 - `ANTHROPICAI_API_KEY_SECRET`: Backward-compatible fallback secret name for Anthropic when `API_KEY_SECRET` is not set
 - `AZUREAI_OPENAI_API_KEY_SECRET`: Backward-compatible fallback secret name for Azure OpenAI when `API_KEY_SECRET` is not set
 - `GEMINIAI_API_KEY_SECRET`: Backward-compatible fallback secret name for Gemini when `API_KEY_SECRET` is not set
-- `AWS_BEARER_TOKEN_BEDROCK`: Amazon Bedrock API key bearer token when `CLOUD_PROVIDER=AWS` and `PROVIDER=AWSBEDROCK`
-- `modelId`: Amazon Bedrock model ID when `CLOUD_PROVIDER=AWS` and `PROVIDER=AWSBEDROCK`
-- Bedrock `modelId` must be a text-generating model; embedding, image, video, and rerank models are not valid for this CrewAI crew
+- `AWSBEDROCK_API_KEY_SECRET`: Backward-compatible fallback secret name for Amazon Bedrock when `API_KEY_SECRET` is not set
+- Bedrock model IDs must be text-generating models; embedding, image, video, and rerank models are not valid for this CrewAI crew
 - `OLLAMA_BASE_URL`: Base URL for Ollama API (used when PROVIDER=OLLAMA)
 - `TRACING_BACKEND`: Tracing backend selector (`LANGSMITH`, `CREWAI`, or `NONE`). When unset or blank, the app falls back to `CREWAI`.
 - `LANGSMITH_ENDPOINT`: LangSmith API endpoint (for example `https://api.smith.langchain.com`)
