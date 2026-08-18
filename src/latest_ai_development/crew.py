@@ -29,7 +29,7 @@ def build_llm(
 
     IMPORTANT FOR AI / FUTURE EDITS:
     - PROVIDER is a COMMON env var for the whole app
-      (OPENAI / ANTHROPICAI /  AZUREAI / GEMINIAI / AWSBEDROCK / OLLAMA).
+      (OPENAI / ANTHROPICAI /  AZUREAI / GEMINIAI / BEDROCKAI / OLLAMA).
     - CLOUD_PROVIDER controls where secrets are loaded from (AWS / AZURE).
     - model_name is allowed to differ PER AGENT (read from env per agent).
     - temperature/top_p/max_tokens are HARD-CODED PER AGENT in this file
@@ -132,77 +132,33 @@ def build_llm(
             max_tokens=max_tokens,
         )
 
-    # If PROVIDER=AWSBEDROCK, use Amazon Bedrock via LiteLLM.
-    if provider == "AWSBEDROCK":
-        def bedrock_model_route(model_id: str) -> str:
-            return f"bedrock/{model_id}"
-
-        def bedrock_model_provider(model_id: str) -> str:
-            parts = model_id.lower().split(".")
-            if len(parts) > 1 and parts[0] in {
-                "af", "ap", "apac", "ca", "eu", "global", "me", "sa", "us",
-            }:
-                return parts[1]
-
-            return parts[0]
-
-        def validate_bedrock_text_model(model_id: str) -> None:
-            normalized = model_id.lower()
-            non_text_markers = {
-                "embed","rerank","stable-","nova-canvas","nova-reel",
-            }
-
-            if any(marker in normalized for marker in non_text_markers):
-                raise ValueError(
-                    "AWS Bedrock modelId must refer to a text-generating model for this CrewAI crew. "
-                    f"Received '{model_id}'."
-                )
-
-        def bedrock_generation_kwargs(model_id: str) -> Dict[str, Any]:
-            bedrock_provider = bedrock_model_provider(model_id)
-
-            if bedrock_provider == "anthropic":
-                return {"max_tokens": max_tokens}
-
-            if bedrock_provider == "amazon":
-                return {
-                    "max_tokens": max_tokens,
-                    "temperature": temperature,
-                }
-
-            return {
-                "max_tokens": max_tokens,
-                "temperature": temperature,
-                "top_p": top_p,
-            }
-
-        api_key_secret = os.getenv("API_KEY_SECRET",os.getenv("AWSBEDROCK_API_KEY_SECRET"),)
-        api_key = secrets_manager.get_secret(api_key_secret) if api_key_secret else None
+    # If PROVIDER=BEDROCKAI, use Amazon Bedrock models (requires API key secret).
+    # The secret is resolved through SecretsManager based on CLOUD_PROVIDER.
+    if provider == "BEDROCKAI":
+        api_key_secret = os.getenv("API_KEY_SECRET", os.getenv("BEDROCK_AI_API_KEY_SECRET"))
+        api_key= secrets_manager.get_secret(api_key_secret) if api_key_secret else None
         region_name = os.getenv("AWS_REGION")
-        model_id = model_name or "us.anthropic.claude-opus-5"
 
         if not api_key:
             raise ValueError(
-                "PROVIDER is set to AWSBEDROCK but AWSBEDROCK_API_KEY_SECRET is not set or secret not found."
-            )
+                "PROVIDER is set to BEDROCKAI but BEDROCK_AI_API_KEY_SECRET is not set or secret not found.")
 
         if not region_name:
             raise ValueError(
-                "PROVIDER is set to AWSBEDROCK but AWS_REGION is not set."
-            )
+                "PROVIDER is set to BEDROCKAI but AWS_REGION is not set.")
 
-        validate_bedrock_text_model(model_id)
+        def bedrock_model_route(model_id: str) -> str:
+            if model_id.lower().startswith("arn:"):
+                return f"bedrock/converse/{model_id}"
 
-        os.environ["AWS_BEARER_TOKEN_BEDROCK"] = api_key
+            return f"bedrock/{model_id}"
 
-        bedrock_llm_kwargs = {
-            "model": bedrock_model_route(model_id),
-            "api_key": api_key,
-            "aws_region_name": region_name,
-        }
-        bedrock_llm_kwargs.update(bedrock_generation_kwargs(model_id))
-
-        return LLM(**bedrock_llm_kwargs)
+        return LLM(
+            model=bedrock_model_route(model_name or "us.anthropic.claude-opus-5"),
+            api_key=api_key,
+            aws_region_name=region_name,
+            max_tokens=max_tokens,
+        )
 
     # Default: Ollama configuration (no API key required).
     # If PROVIDER=OLLAMA or not set, use Ollama with a local or remote base URL.
@@ -235,7 +191,7 @@ class LatestAiDevelopment():
     # - PROVIDER=ANTHROPICAI -> Anthropic API
     # - PROVIDER=AZUREAI   -> Azure OpenAI API
     # - PROVIDER=GEMINIAI  -> Gemini API
-    # - PROVIDER=AWSBEDROCK -> Amazon Bedrock API
+    # - PROVIDER=BEDROCKAI -> Amazon Bedrock API
     # - PROVIDER=OLLAMA  -> Ollama (default)
     #
     # IMPORTANT FOR AI / FUTURE EDITS:

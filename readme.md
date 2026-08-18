@@ -162,8 +162,7 @@ PYTHONPATH=src uv run python -m latest_ai_development.main
 - Set `CLOUD_PROVIDER=AWS` to retrieve secrets from AWS Secrets Manager.
 - Set `CLOUD_PROVIDER=AZURE` to retrieve secrets from Azure Key Vault.
 - For the Amazon Bedrock provider, set  `API_KEY_SECRET` to the secret name that stores the API key.
-- `AWSBEDROCK_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
-- Bedrock model IDs must be text-generating models; embedding, image, video, and rerank models are not valid for this CrewAI crew.
+- `BEDROCK_AI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
 - For the OpenAI provider, set `API_KEY_SECRET` to the secret name that stores the API key.
 - `OPENAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
 - For the Anthropic provider, set `API_KEY_SECRET` to the secret name that stores the Anthropic API key.
