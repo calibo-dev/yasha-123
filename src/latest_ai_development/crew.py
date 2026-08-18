@@ -126,6 +126,7 @@ def build_llm(
         return LLM(
             model=model_name or "gemini/gemini-2.5-flash",
             api_key=api_key,
+            provider="gemini",
             temperature=temperature,
             top_p=top_p,
             max_tokens=max_tokens,
