@@ -28,7 +28,8 @@ def build_llm(
     Factory function to build a CrewAI LLM instance.
 
     IMPORTANT FOR AI / FUTURE EDITS:
-    - PROVIDER is a COMMON env var for the whole app (OPENAI / ANTHROPICAI /  AZUREAI / GEMINIAI / OLLAMA).
+    - PROVIDER is a COMMON env var for the whole app
+      (OPENAI / ANTHROPICAI /  AZUREAI / GEMINIAI / BEDROCKAI / OLLAMA).
     - CLOUD_PROVIDER controls where secrets are loaded from (AWS / AZURE).
     - model_name is allowed to differ PER AGENT (read from env per agent).
     - temperature/top_p/max_tokens are HARD-CODED PER AGENT in this file
@@ -132,6 +133,34 @@ def build_llm(
             max_tokens=max_tokens,
         )
 
+    # If PROVIDER=BEDROCKAI, use Amazon Bedrock models (requires API key secret).
+    # The secret is resolved through SecretsManager based on CLOUD_PROVIDER.
+    if provider == "BEDROCKAI":
+        api_key_secret = os.getenv("API_KEY_SECRET", os.getenv("BEDROCK_AI_API_KEY_SECRET"))
+        api_key= secrets_manager.get_secret(api_key_secret) if api_key_secret else None
+        region_name = os.getenv("AWS_REGION")
+
+        if not api_key:
+            raise ValueError(
+                "PROVIDER is set to BEDROCKAI but BEDROCK_AI_API_KEY_SECRET is not set or secret not found.")
+
+        if not region_name:
+            raise ValueError(
+                "PROVIDER is set to BEDROCKAI but AWS_REGION is not set.")
+
+        def bedrock_model_route(model_id: str) -> str:
+            if model_id.lower().startswith("arn:"):
+                return f"bedrock/converse/{model_id}"
+
+            return f"bedrock/{model_id}"
+
+        return LLM(
+            model=bedrock_model_route(model_name or "us.anthropic.claude-opus-5"),
+            api_key=api_key,
+            aws_region_name=region_name,
+            max_tokens=max_tokens,
+        )
+
     # Default: Ollama configuration (no API key required).
     # If PROVIDER=OLLAMA or not set, use Ollama with a local or remote base URL.
     return LLM(
@@ -160,9 +189,10 @@ class LatestAiDevelopment():
     # LLM provider selection based on PROVIDER environment variable
     # Supported PROVIDER values in this file:
     # - PROVIDER=OPENAI  -> OpenAI API
-    # - PROVIDER=ANTHROPIC -> Anthropic API
+    # - PROVIDER=ANTHROPICAI -> Anthropic API
     # - PROVIDER=AZUREAI   -> Azure OpenAI API
     # - PROVIDER=GEMINIAI  -> Gemini API
+    # - PROVIDER=BEDROCKAI -> Amazon Bedrock API
     # - PROVIDER=OLLAMA  -> Ollama (default)
     #
     # IMPORTANT FOR AI / FUTURE EDITS:

@@ -161,6 +161,8 @@ PYTHONPATH=src uv run python -m latest_ai_development.main
 **Secrets Configuration**
 - Set `CLOUD_PROVIDER=AWS` to retrieve secrets from AWS Secrets Manager.
 - Set `CLOUD_PROVIDER=AZURE` to retrieve secrets from Azure Key Vault.
+- For the Amazon Bedrock provider, set  `API_KEY_SECRET` to the secret name that stores the API key.
+- `BEDROCK_AI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
 - For the OpenAI provider, set `API_KEY_SECRET` to the secret name that stores the API key.
 - `OPENAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
 - For the Anthropic provider, set `API_KEY_SECRET` to the secret name that stores the Anthropic API key.
@@ -170,7 +172,7 @@ PYTHONPATH=src uv run python -m latest_ai_development.main
 - For the Gemini provider, set `API_KEY_SECRET` to the secret name that stores the Gemini API key.
 - `GEMINIAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
 - For the Ollama provider, set `OLLAMA_BASE_URL` to the Ollama API base URL.
-- When using AWS, configure `AWS_REGION` and standard AWS credentials for `boto3`.
+- When using AWS Secrets Manager, configure `AWS_REGION` and standard AWS credentials for `boto3`.
 - When using Azure, configure `AZURE_KEY_VAULT_URL` and an Azure identity supported by `DefaultAzureCredential`.
 
 ## 7. Development Guidelines
@@ -187,4 +189,3 @@ PYTHONPATH=src uv run python -m latest_ai_development.main
 - HTTP support is available out of the box.
 - For secure deployments, customers are expected to enable and configure TLS/HTTPS after creating the template repository under Helm charts.
 - While HTTP is supported, we strongly recommend using HTTPS for all production deployments.
-

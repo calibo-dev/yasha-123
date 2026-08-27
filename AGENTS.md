@@ -12,6 +12,7 @@ The agent system is built on CrewAI 1.8.1 and uses:
   - `PROVIDER=ANTHROPICAI`: Uses Anthropic models (requires API key secret retrieval)
   - `PROVIDER=AZUREAI`: Uses Azure models (requires API key secret retrieval)
   - `PROVIDER=GEMINIAI`: Uses Gemini models (requires API key secret retrieval)
+  - `PROVIDER=BEDROCKAI`: Uses Amazon Bedrock models (requires API key secret retrieval)
   - `PROVIDER=OLLAMA` (default): Uses Ollama with llama3.2 model
 - **Process Type**: Sequential
 - **Framework**: CrewAI with FastAPI integration
@@ -133,13 +134,15 @@ run_with_trigger '<json_payload>'
 
 ## Environment Variables
 
-- `PROVIDER`: LLM provider selection (OPENAI, ANTHROPICAI, AZURE, GEMINIAI, or OLLAMA, default: OLLAMA)
+- `PROVIDER`: LLM provider selection (OPENAI, ANTHROPICAI, AZUREAI, GEMINIAI, BEDROCKAI, or OLLAMA, default: OLLAMA)
 - `CLOUD_PROVIDER`: Secret backend selection (`AWS` or `AZURE`)
 - `API_KEY_SECRET`: Preferred secret name used to retrieve the provider API key
 - `OPENAI_API_KEY_SECRET`: Backward-compatible fallback secret name for OpenAI when `API_KEY_SECRET` is not set
 - `ANTHROPICAI_API_KEY_SECRET`: Backward-compatible fallback secret name for Anthropic when `API_KEY_SECRET` is not set
 - `AZUREAI_OPENAI_API_KEY_SECRET`: Backward-compatible fallback secret name for Azure OpenAI when `API_KEY_SECRET` is not set
 - `GEMINIAI_API_KEY_SECRET`: Backward-compatible fallback secret name for Gemini when `API_KEY_SECRET` is not set
+- `BEDROCK_AI_API_KEY_SECRET`: Backward-compatible fallback secret name for Amazon Bedrock when `API_KEY_SECRET` is not set
+- Bedrock model IDs must be text-generating models; embedding, image, video, and rerank models are not valid for this CrewAI crew
 - `OLLAMA_BASE_URL`: Base URL for Ollama API (used when PROVIDER=OLLAMA)
 - `TRACING_BACKEND`: Tracing backend selector (`LANGSMITH`, `CREWAI`, or `NONE`). When unset or blank, the app falls back to `CREWAI`.
 - `LANGSMITH_ENDPOINT`: LangSmith API endpoint (for example `https://api.smith.langchain.com`)
@@ -147,7 +150,7 @@ run_with_trigger '<json_payload>'
 - `LANGSMITH_API_KEY`: Direct LangSmith API key value
 - `LANGSMITH_API_KEY_SECRET`: Preferred secret name used to resolve the LangSmith API key through the configured secret manager
 - `PORT`: Server port (default: 8080)
-- `AWS_REGION`: AWS region for Secrets Manager (default: us-east-1)
+- `AWS_REGION`: AWS region for AWS Secrets Manager and Amazon Bedrock (default: us-east-1)
 - `AZURE_KEY_VAULT_URL`: Azure Key Vault URL (required when `CLOUD_PROVIDER=AZURE`)
 
 ## Integration Features
@@ -175,7 +178,7 @@ The system includes a `SecretsManager` class for secure credential management:
 - Retrieves secrets from AWS Secrets Manager or Azure Key Vault
 - Selects the backend using the `CLOUD_PROVIDER` environment variable
 - Supports both full secret retrieval and specific key extraction
-- Uses `AWS_REGION` for AWS and `AZURE_KEY_VAULT_URL` for Azure
+- Uses `AWS_REGION` for AWS Secrets Manager and Amazon Bedrock, and `AZURE_KEY_VAULT_URL` for Azure
 
 ### Custom Tools
 The framework supports custom tool development through the `BaseTool` class. Example template available at `src/latest_ai_development/tools/custom_tool.py`.
