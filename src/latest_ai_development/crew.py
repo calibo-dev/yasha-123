@@ -148,6 +148,8 @@ def build_llm(
             raise ValueError(
                 "PROVIDER is set to BEDROCKAI but AWS_REGION is not set.")
 
+        os.environ["AWS_BEARER_TOKEN_BEDROCK"] = api_key    # For crewai compatibility.
+
         def bedrock_model_route(model_id: str) -> str:
             if model_id.lower().startswith("arn:"):
                 return f"bedrock/converse/{model_id}"
