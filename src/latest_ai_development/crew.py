@@ -147,6 +147,8 @@ def build_llm(
             raise ValueError(
                 "PROVIDER is set to BEDROCKAI but AWS_REGION is not set.")
 
+        os.environ["AWS_BEARER_TOKEN_BEDROCK"] = api_key    # For crewai compatibility.
+
         def bedrock_model_route(model_id: str) -> str:
             if model_id.lower().startswith("arn:"):
                 return f"bedrock/converse/{model_id}"
@@ -212,15 +214,15 @@ class LatestAiDevelopment():
     # -------------------------------------------------------------------------
     AGENT_LLM_SETTINGS: Dict[str, Dict[str, Any]] = {
         "researcher": {
-            "model": "gpt-4.1-mini",
-            "temperature": 0.1,
-            "top_p": 0.3,
+            "model": "us.anthropic.claude-opus-5",
+            #"temperature": 0.1,
+            #"top_p": 0.3,
             "max_tokens": 4000,
         },
         "reporting_analyst": {
-            "model": "gpt-4.1-mini",
-            "temperature": 0.2,
-            "top_p": 0.8,
+            "model": "us.anthropic.claude-opus-5",
+            #"temperature": 0.2,
+            #"top_p": 0.8,
             "max_tokens": 4000,
         }
     }
