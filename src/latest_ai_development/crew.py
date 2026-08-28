@@ -214,15 +214,15 @@ class LatestAiDevelopment():
     # -------------------------------------------------------------------------
     AGENT_LLM_SETTINGS: Dict[str, Dict[str, Any]] = {
         "researcher": {
-            "model": "us.anthropic.claude-opus-5",
-            #"temperature": 0.1,
-            #"top_p": 0.3,
+            "model": "gpt-4.1-mini",
+            "temperature": 0.1,
+            "top_p": 0.3,
             "max_tokens": 4000,
         },
         "reporting_analyst": {
-            "model": "us.anthropic.claude-opus-5",
-            #"temperature": 0.2,
-            #"top_p": 0.8,
+            "model": "gpt-4.1-mini",
+            "temperature": 0.2,
+            "top_p": 0.8,
             "max_tokens": 4000,
         }
     }
