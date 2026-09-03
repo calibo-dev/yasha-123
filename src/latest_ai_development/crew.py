@@ -122,7 +122,7 @@ def build_llm(
 
         if not api_key:
             raise ValueError(
-                "PROVIDER is set to AZUREAIFOUNDRY but AZURE_AI_FOUNDRY_API_KEY/API_KEY_SECRET/AZURE_AI_FOUNDRY_API_KEY_SECRET is not set or secret not found."
+                "PROVIDER is set to AZUREAIFOUNDRY but API_KEY_SECRET/AZURE_AI_FOUNDRY_API_KEY_SECRET is not set or secret not found."
             )
         
         foundry_endpoint = os.getenv("AZURE_AI_FOUNDRY_ENDPOINT")
