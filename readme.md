@@ -38,7 +38,7 @@ crewai create crew latest-ai-development
 | Technology / Framework | Detected Version |
 | --- | --- |
 | Python | `>=3.10,<3.14` |
-| CrewAI (`crewai[tools]`) | `1.8.1` |
+| CrewAI (`crewai[azure-ai-inference,google-genai,tools]`) | `1.10.1` |
 | FastAPI | `>=0.128.0` |
 | Uvicorn | `>=0.40.0` |
 | APScheduler | `>=3.11.2` |
@@ -169,6 +169,10 @@ PYTHONPATH=src uv run python -m latest_ai_development.main
 - `ANTHROPICAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
 - For the Azure OpenAI provider, set `API_KEY_SECRET` to the secret name that stores the Azure OpenAI API key.
 - `AZUREAI_OPENAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
+- For the Azure AI Foundry provider, set `API_KEY_SECRET` to the secret name that stores the Azure AI Foundry API key.
+- `AZURE_AI_FOUNDRY_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
+- For Azure AI Foundry, set `AZURE_AI_FOUNDRY_ENDPOINT` to the inference endpoint.
+- `AZURE_AI_FOUNDRY_API_VERSION` controls the Azure AI Foundry inference API version.
 - For the Gemini provider, set `API_KEY_SECRET` to the secret name that stores the Gemini API key.
 - `GEMINIAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
 - For the Ollama provider, set `OLLAMA_BASE_URL` to the Ollama API base URL.
