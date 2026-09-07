@@ -45,6 +45,7 @@ crewai create crew latest-ai-development
 | boto3 | `>=1.42.47` |
 | azure-identity | `>=1.25.1` |
 | azure-keyvault-secrets | `>=4.10.0` |
+| OpenAI SDK | `>=1.108.1` |
 | LiteLLM | `>=1.75.3` |
 | fastapi-sso | `>=0.17.0` |
 | email-validator | `>=2.3.0` |
@@ -171,8 +172,7 @@ PYTHONPATH=src uv run python -m latest_ai_development.main
 - `AZUREAI_OPENAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
 - For the Azure AI Foundry provider, set `API_KEY_SECRET` to the secret name that stores the Azure AI Foundry API key.
 - `AZURE_AI_FOUNDRY_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
-- For Azure AI Foundry, set `AZURE_AI_FOUNDRY_ENDPOINT` to the inference endpoint.
-- `AZURE_AI_FOUNDRY_API_VERSION` controls the Azure AI Foundry inference API version.
+- For Azure Foundry AI, set `AZURE_FOUNDRY_AI_ENDPOINT` to the Azure Foundry AI operation endpoint.
 - For the Gemini provider, set `API_KEY_SECRET` to the secret name that stores the Gemini API key.
 - `GEMINIAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
 - For the Ollama provider, set `OLLAMA_BASE_URL` to the Ollama API base URL.

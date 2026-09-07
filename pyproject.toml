@@ -19,6 +19,7 @@ dependencies = [
     "litellm>=1.75.3",
     "openinference-instrumentation-crewai>=1.1.7",
     "openinference-instrumentation-openai>=0.1.49",
+    "openai>=1.108.1",
     "pandas>=2.3.3",
     "pydantic>=2.11.10",
     "snowflake-connector-python[pandas]>=4.0.0",

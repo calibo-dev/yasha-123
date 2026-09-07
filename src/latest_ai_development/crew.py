@@ -86,7 +86,7 @@ def build_llm(
             max_tokens=max_tokens,
         )
          
-    # If PROVIDER=AZUREAI, use Azure OpenAI endpoint (requires API key secret + URL + version).
+    # If PROVIDER=AZUREAI, use Azure OpenAI via the OpenAI v1 Responses API.
     # The secret can come from AWS Secrets Manager or Azure Key Vault based on CLOUD_PROVIDER.
     if provider == "AZUREAI":
         # Secret name is taken from env.
@@ -98,31 +98,30 @@ def build_llm(
                 "PROVIDER is set to AZUREAI but API_KEY_SECRET/AZUREAI_OPENAI_API_KEY_SECRET is not set or secret not found."
             )
 
-        # Azure OpenAI endpoint information.
-        # Keep these configurable via env, they are environment-specific).
-        azureai_base_url = os.getenv("AZUREAI_OPENAI_URL", "https://ap-azureopenai.openai.azure.com/")
-        azureai_api_version = os.getenv("AZUREAI_OPENAI_API_VERSION", "2024-12-01-preview")
+        azureai_base_url = os.getenv("AZUREAI_OPENAI_URL","https://ap-azureopenai.openai.azure.com",)
 
         return LLM(
-            provider="azureai",
+            provider="openai",
             model=model_name or "gpt-4.1-mini",  # NOTE: This should be your Azure deployment name.
-            base_url=azureai_base_url,
+            base_url=f"{azureai_base_url.rstrip('/')}/openai/v1",
             api_key=api_key,
-            api_version=azureai_api_version,
+            default_headers={"api-key": api_key},
+            api="responses",
+            store=False,
             temperature=temperature,
             max_tokens=max_tokens,
         )
 
-    # If PROVIDER=AZUREAIFOUNDRY, use the Azure AI Foundry model inference endpoint (requires API key secret + URL + version)
+    # If PROVIDER=AZUREFOUNDRYAI, use the Azure Foundry AI endpoint (requires API key secret + endpoint).
     # The secret can come from AWS Secrets Manager or Azure Key Vault based on CLOUD_PROVIDER.
-    if provider == "AZUREAIFOUNDRY":
+    if provider == "AZUREFOUNDRYAI":
         # Prefer a generic secret env var name. Fallback to AZURE_AI_FOUNDRY_API_KEY_SECRET for backward compatibility.
-        api_key_secret = os.getenv("API_KEY_SECRET", os.getenv("AZURE_AI_FOUNDRY_API_KEY_SECRET"))
+        api_key_secret = os.getenv("API_KEY_SECRET", os.getenv("AZURE_FOUNDRY_AI_API_KEY_SECRET"))
         api_key = (secrets_manager.get_secret(api_key_secret) if api_key_secret else None)
 
         if not api_key:
             raise ValueError(
-                "PROVIDER is set to AZUREAIFOUNDRY but API_KEY_SECRET/AZURE_AI_FOUNDRY_API_KEY_SECRET is not set or secret not found."
+                "PROVIDER is set to AZUREFOUNDRYAI but API_KEY_SECRET/AZURE_FOUNDRY_AI_API_KEY_SECRET is not set or secret not found."
             )
         
         foundry_endpoint = os.getenv("AZURE_AI_FOUNDRY_ENDPOINT")
@@ -132,30 +131,36 @@ def build_llm(
             )
 
         foundry_model = model_name or "gpt-4.1-mini"
-        azure_api_version = os.getenv("AZURE_AI_FOUNDRY_API_VERSION", "2024-05-01-preview")
+        foundry_headers = {"api-key": api_key}
 
-        if foundry_model.lower().startswith("claude-"):
-            anthropic_base_url = foundry_endpoint.removesuffix("/models/chat/completions").removesuffix("/models") + "/anthropic"
-            os.environ["ANTHROPIC_API_KEY"] = api_key
+        if foundry_endpoint.endswith("/anthropic/v1/messages"):
             return LLM(
                 provider="anthropic",
-                model=foundry_model,
-                base_url=anthropic_base_url,
+                is_litellm=True,
+                model=f"anthropic/{foundry_model}",
+                base_url=foundry_endpoint.removesuffix("/v1/messages"),
                 api_key=api_key,
                 max_tokens=max_tokens,
             )
 
-        os.environ["AZURE_API_KEY"] = api_key
-        os.environ["AZURE_ENDPOINT"] = foundry_endpoint
-        os.environ["AZURE_API_VERSION"] = azure_api_version
+        openai_api = None
+        if foundry_endpoint.endswith("/openai/v1/chat/completions"):
+            openai_api = "completions"
+            foundry_endpoint = foundry_endpoint.removesuffix("/chat/completions")
+        elif foundry_endpoint.endswith("/openai/v1/responses"):
+            openai_api = "responses"
+            foundry_endpoint = foundry_endpoint.removesuffix("/responses")
 
-        return LLM(
-            model=f"azure/{foundry_model}", # NOTE: This should be your Azure deployment name.
-            endpoint=foundry_endpoint,
-            api_key=api_key,
-            api_version=azure_api_version,
-            max_tokens=max_tokens,
-        )
+        if openai_api:
+            return LLM(
+                provider="openai",
+                model=foundry_model,
+                base_url=foundry_endpoint,
+                api_key=api_key,
+                default_headers=foundry_headers,
+                api=openai_api,
+                max_tokens=max_tokens,
+            )
 
     # If PROVIDER=GEMINI, use Gemini endpoint (requires API key secret).
     # The secret is resolved through SecretsManager based on CLOUD_PROVIDER.
