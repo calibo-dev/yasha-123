@@ -29,7 +29,7 @@ def build_llm(
 
     IMPORTANT FOR AI / FUTURE EDITS:
     - PROVIDER is a COMMON env var for the whole app
-      (OPENAI / ANTHROPICAI /  AZUREAI / AZUREAIFOUNDRY / GEMINIAI / BEDROCKAI / OLLAMA).
+      (OPENAI / ANTHROPICAI /  AZUREAI / AZUREFOUNDRYAI / GEMINIAI / BEDROCKAI / OLLAMA).
     - CLOUD_PROVIDER controls where secrets are loaded from (AWS / AZURE).
     - model_name is allowed to differ PER AGENT (read from env per agent).
     - temperature/top_p/max_tokens are HARD-CODED PER AGENT in this file
@@ -86,7 +86,7 @@ def build_llm(
             max_tokens=max_tokens,
         )
          
-    # If PROVIDER=AZUREAI, use Azure OpenAI via the OpenAI v1 Responses API.
+    # If PROVIDER=AZUREAI, use Azure OpenAI via the OpenAI endpoint (requires API key secret + URL).
     # The secret can come from AWS Secrets Manager or Azure Key Vault based on CLOUD_PROVIDER.
     if provider == "AZUREAI":
         # Secret name is taken from env.
@@ -124,10 +124,10 @@ def build_llm(
                 "PROVIDER is set to AZUREFOUNDRYAI but API_KEY_SECRET/AZURE_FOUNDRY_AI_API_KEY_SECRET is not set or secret not found."
             )
         
-        foundry_endpoint = os.getenv("AZURE_AI_FOUNDRY_ENDPOINT")
+        foundry_endpoint = os.getenv("AZURE_FOUNDRY_AI_ENDPOINT")
         if not foundry_endpoint:
             raise ValueError(
-                "PROVIDER is set to AZUREAIFOUNDRY but AZURE_AI_FOUNDRY_ENDPOINT is not set."
+                "PROVIDER is set to AZUREFOUNDRYAI but AZURE_FOUNDRY_AI_ENDPOINT is not set."
             )
 
         foundry_model = model_name or "gpt-4.1-mini"
@@ -243,7 +243,7 @@ class LatestAiDevelopment():
     # - PROVIDER=OPENAI  -> OpenAI API
     # - PROVIDER=ANTHROPICAI -> Anthropic API
     # - PROVIDER=AZUREAI   -> Azure OpenAI API
-    # - PROVIDER=AZUREAIFOUNDRY -> Azure AI Foundry API
+    # - PROVIDER=AZUREFOUNDRYAI -> Azure Foundry AI API
     # - PROVIDER=GEMINIAI  -> Gemini API
     # - PROVIDER=BEDROCKAI -> Amazon Bedrock API
     # - PROVIDER=OLLAMA  -> Ollama (default)

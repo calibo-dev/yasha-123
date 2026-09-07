@@ -170,8 +170,8 @@ PYTHONPATH=src uv run python -m latest_ai_development.main
 - `ANTHROPICAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
 - For the Azure OpenAI provider, set `API_KEY_SECRET` to the secret name that stores the Azure OpenAI API key.
 - `AZUREAI_OPENAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
-- For the Azure AI Foundry provider, set `API_KEY_SECRET` to the secret name that stores the Azure AI Foundry API key.
-- `AZURE_AI_FOUNDRY_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
+- For the Azure Foundry AI provider, set `API_KEY_SECRET` to the secret name that stores the Azure Foundry AI API key.
+- `AZURE_FOUNDRY_AI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
 - For Azure Foundry AI, set `AZURE_FOUNDRY_AI_ENDPOINT` to the Azure Foundry AI operation endpoint.
 - For the Gemini provider, set `API_KEY_SECRET` to the secret name that stores the Gemini API key.
 - `GEMINIAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.

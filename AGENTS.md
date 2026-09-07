@@ -11,7 +11,7 @@ The agent system is built on CrewAI 1.10.1 and uses:
   - `PROVIDER=OPENAI`: Uses OpenAI GPT-4.1-mini (requires API key secret retrieval)
   - `PROVIDER=ANTHROPICAI`: Uses Anthropic models (requires API key secret retrieval)
   - `PROVIDER=AZUREAI`: Uses Azure models (requires API key secret retrieval)
-  - `PROVIDER=AZUREFOUNDRYAI`: Uses Azure AI Foundry model deployment endpoints (requires API key secret retrieval)
+  - `PROVIDER=AZUREFOUNDRYAI`: Uses Azure Foundry AI models (requires API key secret retrieval)
   - `PROVIDER=GEMINIAI`: Uses Gemini models (requires API key secret retrieval)
   - `PROVIDER=BEDROCKAI`: Uses Amazon Bedrock models (requires API key secret retrieval)
   - `PROVIDER=OLLAMA` (default): Uses Ollama with llama3.2 model
@@ -135,14 +135,14 @@ run_with_trigger '<json_payload>'
 
 ## Environment Variables
 
-- `PROVIDER`: LLM provider selection (OPENAI, ANTHROPICAI, AZUREAI, AZUREAIFOUNDRY, GEMINIAI, BEDROCKAI, or OLLAMA, default: OLLAMA)
+- `PROVIDER`: LLM provider selection (OPENAI, ANTHROPICAI, AZUREAI, AZUREFOUNDRYAI, GEMINIAI, BEDROCKAI, or OLLAMA, default: OLLAMA)
 - `CLOUD_PROVIDER`: Secret backend selection (`AWS` or `AZURE`)
 - `API_KEY_SECRET`: Preferred secret name used to retrieve the provider API key
 - `AZURE_FOUNDRY_AI_API_KEY_SECRET`: Backward-compatible fallback secret name for Azure Foundry AI when `API_KEY_SECRET` is not set
 - `OPENAI_API_KEY_SECRET`: Backward-compatible fallback secret name for OpenAI when `API_KEY_SECRET` is not set
 - `ANTHROPICAI_API_KEY_SECRET`: Backward-compatible fallback secret name for Anthropic when `API_KEY_SECRET` is not set
 - `AZUREAI_OPENAI_API_KEY_SECRET`: Backward-compatible fallback secret name for Azure OpenAI when `API_KEY_SECRET` is not set
-- `AZURE_AI_FOUNDRY_API_KEY_SECRET`: Backward-compatible fallback secret name for Azure AI Foundry when `API_KEY_SECRET` is not set
+- `AZURE_FOUNDRY_AI_API_KEY_SECRET`: Backward-compatible fallback secret name for Azure Foundry AI when `API_KEY_SECRET` is not set
 - `AZURE_FOUNDRY_AI_ENDPOINT`: Azure Foundry AI operation endpoint.
 - `GEMINIAI_API_KEY_SECRET`: Backward-compatible fallback secret name for Gemini when `API_KEY_SECRET` is not set
 - `BEDROCK_AI_API_KEY_SECRET`: Backward-compatible fallback secret name for Amazon Bedrock when `API_KEY_SECRET` is not set
