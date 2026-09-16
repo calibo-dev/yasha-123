@@ -29,7 +29,7 @@ def build_llm(
 
     IMPORTANT FOR AI / FUTURE EDITS:
     - PROVIDER is a COMMON env var for the whole app
-      (OPENAI / ANTHROPICAI /  AZUREAI / AZUREFOUNDRYAI / GEMINIAI / BEDROCKAI / OLLAMA).
+      (OPENAI / ANTHROPICAI /  AZUREAI / MICROSOFTFOUNDRYAI / GEMINIAI / BEDROCKAI / OLLAMA).
     - CLOUD_PROVIDER controls where secrets are loaded from (AWS / AZURE).
     - model_name is allowed to differ PER AGENT (read from env per agent).
     - temperature/top_p/max_tokens are HARD-CODED PER AGENT in this file
@@ -112,22 +112,22 @@ def build_llm(
             max_tokens=max_tokens,
         )
 
-    # If PROVIDER=AZUREFOUNDRYAI, use the Azure Foundry AI endpoint (requires API key secret + endpoint).
+    # If PROVIDER=MICROSOFTFOUNDRYAI, use the Microsoft Foundry AI endpoint (requires API key secret + endpoint).
     # The secret can come from AWS Secrets Manager or Azure Key Vault based on CLOUD_PROVIDER.
-    if provider == "AZUREFOUNDRYAI":
+    if provider == "MICROSOFTFOUNDRYAI":
         # Prefer a generic secret env var name. Fallback to AZURE_AI_FOUNDRY_API_KEY_SECRET for backward compatibility.
-        api_key_secret = os.getenv("API_KEY_SECRET", os.getenv("AZUREFOUNDRYAI_API_KEY_SECRET"))
+        api_key_secret = os.getenv("API_KEY_SECRET", os.getenv("MICROSOFTFOUNDRYAI_API_KEY_SECRET"))
         api_key = (secrets_manager.get_secret(api_key_secret) if api_key_secret else None)
 
         if not api_key:
             raise ValueError(
-                "PROVIDER is set to AZUREFOUNDRYAI but API_KEY_SECRET/AZUREFOUNDRYAI_API_KEY_SECRET is not set or secret not found."
+                "PROVIDER is set to MICROSOFTFOUNDRYAI but API_KEY_SECRET/MICROSOFTFOUNDRYAI_API_KEY_SECRET is not set or secret not found."
             )
         
-        foundry_endpoint = os.getenv("AZUREFOUNDRYAI_ENDPOINT")
+        foundry_endpoint = os.getenv("MICROSOFTFOUNDRYAI_ENDPOINT")
         if not foundry_endpoint:
             raise ValueError(
-                "PROVIDER is set to AZUREFOUNDRYAI but AZUREFOUNDRYAI_ENDPOINT is not set."
+                "PROVIDER is set to MICROSOFTFOUNDRYAI but MICROSOFTFOUNDRYAI_ENDPOINT is not set."
             )
 
         foundry_model = model_name or "gpt-4.1-mini"
@@ -146,7 +146,7 @@ def build_llm(
             }
         else:
             raise ValueError(
-                "AZUREFOUNDRYAI_ENDPOINT must end with /anthropic or /openai."
+                "MICROSOFTFOUNDRYAI_ENDPOINT must end with /anthropic or /openai."
             )
 
         return LLM(
@@ -236,7 +236,7 @@ class LatestAiDevelopment():
     # - PROVIDER=OPENAI  -> OpenAI API
     # - PROVIDER=ANTHROPICAI -> Anthropic API
     # - PROVIDER=AZUREAI   -> Azure OpenAI API
-    # - PROVIDER=AZUREFOUNDRYAI -> Azure Foundry AI API
+    # - PROVIDER=MICROSOFTFOUNDRYAI -> Microsoft Foundry AI API
     # - PROVIDER=GEMINIAI  -> Gemini API
     # - PROVIDER=BEDROCKAI -> Amazon Bedrock API
     # - PROVIDER=OLLAMA  -> Ollama (default)

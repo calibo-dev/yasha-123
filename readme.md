@@ -170,9 +170,9 @@ PYTHONPATH=src uv run python -m latest_ai_development.main
 - `ANTHROPICAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
 - For the Azure OpenAI provider, set `API_KEY_SECRET` to the secret name that stores the Azure OpenAI API key.
 - `AZUREAI_OPENAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
-- For the Azure Foundry AI provider, set `API_KEY_SECRET` to the secret name that stores the Azure Foundry AI API key.
-- `AZUREFOUNDRYAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
-- For Azure Foundry AI, set `AZUREFOUNDRYAI_ENDPOINT` to the Azure Foundry AI operation endpoint. Eg. https://<resource-name>resource.services.ai.azure.com/openai
+- For the Microsoft Foundry AI provider, set `API_KEY_SECRET` to the secret name that stores the Microsoft Foundry AI API key.
+- `MICROSOFTFOUNDRYAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
+- For Microsoft Foundry AI, set `MICROSOFTFOUNDRYAI_ENDPOINT` to the Microsoft Foundry AI operation endpoint. Eg. https://<resource-name>resource.services.ai.azure.com/openai
 - For the Gemini provider, set `API_KEY_SECRET` to the secret name that stores the Gemini API key.
 - `GEMINIAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
 - For the Ollama provider, set `OLLAMA_BASE_URL` to the Ollama API base URL.
