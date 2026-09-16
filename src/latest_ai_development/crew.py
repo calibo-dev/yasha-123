@@ -131,21 +131,26 @@ def build_llm(
             )
 
         foundry_model = model_name or "gpt-4.1-mini"
-        foundry_resource_endpoint = foundry_endpoint.split("/api/projects/", 1)[0]
 
-        if "claude" in foundry_model.lower():
-            return LLM(
-                provider="anthropic",
-                is_litellm=True,
-                model=f"anthropic/{foundry_model}",
-                base_url=f"{foundry_resource_endpoint}/anthropic",
-                api_key=api_key,
-                max_tokens=max_tokens,
+        if foundry_endpoint.lower().endswith("/anthropic"):
+            foundry_llm_kwargs = {
+                "provider": "anthropic",
+                "is_litellm": True,
+                "model": f"anthropic/{foundry_model}",
+                "base_url": foundry_endpoint,
+            }
+        elif foundry_endpoint.lower().endswith("/openai"):
+            foundry_llm_kwargs = {
+                "model": f"azure/{foundry_model}",
+                "endpoint": f"{foundry_endpoint}/deployments/{foundry_model}",
+            }
+        else:
+            raise ValueError(
+                "AZUREFOUNDRYAI_ENDPOINT must end with /anthropic or /openai."
             )
 
         return LLM(
-            model=f"azure/{foundry_model}",
-            endpoint=f"{foundry_resource_endpoint}/openai/deployments/{foundry_model}",
+            **foundry_llm_kwargs,
             api_key=api_key,
             max_tokens=max_tokens,
         )
@@ -174,13 +179,13 @@ def build_llm(
     # If PROVIDER=BEDROCKAI, use Amazon Bedrock models (requires API key secret).
     # The secret is resolved through SecretsManager based on CLOUD_PROVIDER.
     if provider == "BEDROCKAI":
-        api_key_secret = os.getenv("API_KEY_SECRET", os.getenv("BEDROCK_AI_API_KEY_SECRET"))
+        api_key_secret = os.getenv("API_KEY_SECRET", os.getenv("BEDROCKAI_API_KEY_SECRET"))
         api_key= secrets_manager.get_secret(api_key_secret) if api_key_secret else None
         region_name = os.getenv("AWS_REGION")
 
         if not api_key:
             raise ValueError(
-                "PROVIDER is set to BEDROCKAI but BEDROCK_AI_API_KEY_SECRET is not set or secret not found.")
+                "PROVIDER is set to BEDROCKAI but BEDROCKAI_API_KEY_SECRET is not set or secret not found.")
 
         if not region_name:
             raise ValueError(

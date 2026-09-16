@@ -163,7 +163,7 @@ PYTHONPATH=src uv run python -m latest_ai_development.main
 - Set `CLOUD_PROVIDER=AWS` to retrieve secrets from AWS Secrets Manager.
 - Set `CLOUD_PROVIDER=AZURE` to retrieve secrets from Azure Key Vault.
 - For the Amazon Bedrock provider, set  `API_KEY_SECRET` to the secret name that stores the API key.
-- `BEDROCK_AI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
+- `BEDROCKAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
 - For the OpenAI provider, set `API_KEY_SECRET` to the secret name that stores the API key.
 - `OPENAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
 - For the Anthropic provider, set `API_KEY_SECRET` to the secret name that stores the Anthropic API key.
@@ -172,7 +172,7 @@ PYTHONPATH=src uv run python -m latest_ai_development.main
 - `AZUREAI_OPENAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
 - For the Azure Foundry AI provider, set `API_KEY_SECRET` to the secret name that stores the Azure Foundry AI API key.
 - `AZUREFOUNDRYAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
-- For Azure Foundry AI, set `AZUREFOUNDRYAI_ENDPOINT` to the Azure Foundry AI operation endpoint.
+- For Azure Foundry AI, set `AZUREFOUNDRYAI_ENDPOINT` to the Azure Foundry AI operation endpoint. Eg. https://<resource-name>resource.services.ai.azure.com/openai
 - For the Gemini provider, set `API_KEY_SECRET` to the secret name that stores the Gemini API key.
 - `GEMINIAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
 - For the Ollama provider, set `OLLAMA_BASE_URL` to the Ollama API base URL.

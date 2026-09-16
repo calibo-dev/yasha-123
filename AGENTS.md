@@ -138,14 +138,13 @@ run_with_trigger '<json_payload>'
 - `PROVIDER`: LLM provider selection (OPENAI, ANTHROPICAI, AZUREAI, AZUREFOUNDRYAI, GEMINIAI, BEDROCKAI, or OLLAMA, default: OLLAMA)
 - `CLOUD_PROVIDER`: Secret backend selection (`AWS` or `AZURE`)
 - `API_KEY_SECRET`: Preferred secret name used to retrieve the provider API key
-- `AZUREFOUNDRYAI_API_KEY_SECRET`: Backward-compatible fallback secret name for Azure Foundry AI when `API_KEY_SECRET` is not set
 - `OPENAI_API_KEY_SECRET`: Backward-compatible fallback secret name for OpenAI when `API_KEY_SECRET` is not set
 - `ANTHROPICAI_API_KEY_SECRET`: Backward-compatible fallback secret name for Anthropic when `API_KEY_SECRET` is not set
 - `AZUREAI_OPENAI_API_KEY_SECRET`: Backward-compatible fallback secret name for Azure OpenAI when `API_KEY_SECRET` is not set
 - `AZUREFOUNDRYAI_API_KEY_SECRET`: Backward-compatible fallback secret name for Azure Foundry AI when `API_KEY_SECRET` is not set
 - `AZUREFOUNDRYAI_ENDPOINT`: Azure Foundry AI operation endpoint.
 - `GEMINIAI_API_KEY_SECRET`: Backward-compatible fallback secret name for Gemini when `API_KEY_SECRET` is not set
-- `BEDROCK_AI_API_KEY_SECRET`: Backward-compatible fallback secret name for Amazon Bedrock when `API_KEY_SECRET` is not set
+- `BEDROCKAI_API_KEY_SECRET`: Backward-compatible fallback secret name for Amazon Bedrock when `API_KEY_SECRET` is not set
 - Bedrock model IDs must be text-generating models; embedding, image, video, and rerank models are not valid for this CrewAI crew
 - `OLLAMA_BASE_URL`: Base URL for Ollama API (used when PROVIDER=OLLAMA)
 - `TRACING_BACKEND`: Tracing backend selector (`LANGSMITH`, `CREWAI`, or `NONE`). When unset or blank, the app falls back to `CREWAI`.
