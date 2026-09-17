@@ -6,6 +6,7 @@ import warnings
 from contextlib import asynccontextmanager
 from datetime import datetime
 from fastapi import FastAPI
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 import uvicorn
 from dotenv import load_dotenv
@@ -163,13 +164,18 @@ async def ask(request: TopicRequest):
         "topic": request.topic,
         "current_year": str(datetime.now().year)
     }
-    from latest_ai_development.crew import LatestAiDevelopment
-
     try:
+        from latest_ai_development.crew import LatestAiDevelopment
+
         result = LatestAiDevelopment().crew().kickoff(inputs=inputs)
-        return {"result": result}
+        return {"status": "success", "response": result}
     except Exception as e:
-        return {"error": f"An error occurred while running the crew: {e}"}
+        logger.error(f"Error occurred while asking the crew: {e}")
+        content = {
+            "status": "error",
+            "response": "Something went wrong. Please contact your administrator.",
+        }
+        return JSONResponse(status_code=500, content=content)
 
 
 if CONTEXT_PATH:
