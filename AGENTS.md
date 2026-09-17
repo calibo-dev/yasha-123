@@ -6,11 +6,12 @@ This project implements a multi-agent system using CrewAI framework to research 
 
 ## Architecture
 
-The agent system is built on CrewAI 1.8.1 and uses:
+The agent system is built on CrewAI 1.10.1 and uses:
 - **LLM Provider Selection**: Controlled by `PROVIDER` environment variable
   - `PROVIDER=OPENAI`: Uses OpenAI GPT-4.1-mini (requires API key secret retrieval)
   - `PROVIDER=ANTHROPICAI`: Uses Anthropic models (requires API key secret retrieval)
   - `PROVIDER=AZUREAI`: Uses Azure models (requires API key secret retrieval)
+  - `PROVIDER=MICROSOFTFOUNDRYAI`: Uses Microsoft Foundry AI models (requires API key secret retrieval)
   - `PROVIDER=GEMINIAI`: Uses Gemini models (requires API key secret retrieval)
   - `PROVIDER=BEDROCKAI`: Uses Amazon Bedrock models (requires API key secret retrieval)
   - `PROVIDER=OLLAMA` (default): Uses Ollama with llama3.2 model
@@ -134,14 +135,16 @@ run_with_trigger '<json_payload>'
 
 ## Environment Variables
 
-- `PROVIDER`: LLM provider selection (OPENAI, ANTHROPICAI, AZUREAI, GEMINIAI, BEDROCKAI, or OLLAMA, default: OLLAMA)
+- `PROVIDER`: LLM provider selection (OPENAI, ANTHROPICAI, AZUREAI, MICROSOFTFOUNDRYAI, GEMINIAI, BEDROCKAI, or OLLAMA, default: OLLAMA)
 - `CLOUD_PROVIDER`: Secret backend selection (`AWS` or `AZURE`)
 - `API_KEY_SECRET`: Preferred secret name used to retrieve the provider API key
 - `OPENAI_API_KEY_SECRET`: Backward-compatible fallback secret name for OpenAI when `API_KEY_SECRET` is not set
 - `ANTHROPICAI_API_KEY_SECRET`: Backward-compatible fallback secret name for Anthropic when `API_KEY_SECRET` is not set
 - `AZUREAI_OPENAI_API_KEY_SECRET`: Backward-compatible fallback secret name for Azure OpenAI when `API_KEY_SECRET` is not set
+- `MICROSOFTFOUNDRYAI_API_KEY_SECRET`: Backward-compatible fallback secret name for Microsoft Foundry AI when `API_KEY_SECRET` is not set
+- `MICROSOFTFOUNDRYAI_ENDPOINT`: Microsoft Foundry AI operation endpoint.
 - `GEMINIAI_API_KEY_SECRET`: Backward-compatible fallback secret name for Gemini when `API_KEY_SECRET` is not set
-- `BEDROCK_AI_API_KEY_SECRET`: Backward-compatible fallback secret name for Amazon Bedrock when `API_KEY_SECRET` is not set
+- `BEDROCKAI_API_KEY_SECRET`: Backward-compatible fallback secret name for Amazon Bedrock when `API_KEY_SECRET` is not set
 - Bedrock model IDs must be text-generating models; embedding, image, video, and rerank models are not valid for this CrewAI crew
 - `OLLAMA_BASE_URL`: Base URL for Ollama API (used when PROVIDER=OLLAMA)
 - `TRACING_BACKEND`: Tracing backend selector (`LANGSMITH`, `CREWAI`, or `NONE`). When unset or blank, the app falls back to `CREWAI`.
@@ -201,9 +204,10 @@ The project includes:
 ## Dependencies
 
 Key dependencies:
-- `crewai[tools]==1.8.1` - Core framework
+- `crewai[azure-ai-inference,google-genai,tools]==1.10.1` - Core framework with Azure AI Inference support
 - `fastapi>=0.128.0` - API server
 - `uvicorn>=0.40.0` - ASGI server
+- `openai>=1.108.1` - OpenAI v1 Responses API client
 - `litellm>=1.75.3` - LLM integration
 - `boto3>=1.42.47` - AWS integration
 - `azure-identity>=1.25.1` - Azure authentication

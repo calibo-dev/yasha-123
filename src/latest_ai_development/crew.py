@@ -29,7 +29,7 @@ def build_llm(
 
     IMPORTANT FOR AI / FUTURE EDITS:
     - PROVIDER is a COMMON env var for the whole app
-      (OPENAI / ANTHROPICAI /  AZUREAI / GEMINIAI / BEDROCKAI / OLLAMA).
+      (OPENAI / ANTHROPICAI /  AZUREAI / MICROSOFTFOUNDRYAI / GEMINIAI / BEDROCKAI / OLLAMA).
     - CLOUD_PROVIDER controls where secrets are loaded from (AWS / AZURE).
     - model_name is allowed to differ PER AGENT (read from env per agent).
     - temperature/top_p/max_tokens are HARD-CODED PER AGENT in this file
@@ -86,7 +86,7 @@ def build_llm(
             max_tokens=max_tokens,
         )
          
-    # If PROVIDER=AZUREAI, use Azure OpenAI endpoint (requires API key secret + URL + version).
+    # If PROVIDER=AZUREAI, use Azure OpenAI via the OpenAI endpoint (requires API key secret + URL).
     # The secret can come from AWS Secrets Manager or Azure Key Vault based on CLOUD_PROVIDER.
     if provider == "AZUREAI":
         # Secret name is taken from env.
@@ -98,20 +98,63 @@ def build_llm(
                 "PROVIDER is set to AZUREAI but API_KEY_SECRET/AZUREAI_OPENAI_API_KEY_SECRET is not set or secret not found."
             )
 
-        # Azure OpenAI endpoint information.
-        # Keep these configurable via env, they are environment-specific).
-        azureai_base_url = os.getenv("AZUREAI_OPENAI_URL", "https://ap-azureopenai.openai.azure.com/")
-        azureai_api_version = os.getenv("AZUREAI_OPENAI_API_VERSION", "2024-12-01-preview")
+        azureai_base_url = os.getenv("AZUREAI_OPENAI_URL","https://ap-azureopenai.openai.azure.com",)
 
         return LLM(
-            provider="azureai",
+            provider="openai",
             model=model_name or "gpt-4.1-mini",  # NOTE: This should be your Azure deployment name.
-            base_url=azureai_base_url,
+            base_url=f"{azureai_base_url.rstrip('/')}/openai/v1",
             api_key=api_key,
-            api_version=azureai_api_version,
+            default_headers={"api-key": api_key},
+            api="responses",
+            store=False,
             temperature=temperature,
             max_tokens=max_tokens,
         )
+
+    # If PROVIDER=MICROSOFTFOUNDRYAI, use the Microsoft Foundry AI endpoint (requires API key secret + endpoint).
+    # The secret can come from AWS Secrets Manager or Azure Key Vault based on CLOUD_PROVIDER.
+    if provider == "MICROSOFTFOUNDRYAI":
+        # Prefer a generic secret env var name. Fallback to AZURE_AI_FOUNDRY_API_KEY_SECRET for backward compatibility.
+        api_key_secret = os.getenv("API_KEY_SECRET", os.getenv("MICROSOFTFOUNDRYAI_API_KEY_SECRET"))
+        api_key = (secrets_manager.get_secret(api_key_secret) if api_key_secret else None)
+
+        if not api_key:
+            raise ValueError(
+                "PROVIDER is set to MICROSOFTFOUNDRYAI but API_KEY_SECRET/MICROSOFTFOUNDRYAI_API_KEY_SECRET is not set or secret not found."
+            )
+        
+        foundry_endpoint = os.getenv("MICROSOFTFOUNDRYAI_ENDPOINT")
+        if not foundry_endpoint:
+            raise ValueError(
+                "PROVIDER is set to MICROSOFTFOUNDRYAI but MICROSOFTFOUNDRYAI_ENDPOINT is not set."
+            )
+
+        foundry_model = model_name or "gpt-4.1-mini"
+
+        if foundry_endpoint.lower().endswith("/anthropic"):
+            foundry_llm_kwargs = {
+                "provider": "anthropic",
+                "is_litellm": True,
+                "model": f"anthropic/{foundry_model}",
+                "base_url": foundry_endpoint,
+            }
+        elif foundry_endpoint.lower().endswith("/openai"):
+            foundry_llm_kwargs = {
+                "model": f"azure/{foundry_model}",
+                "endpoint": f"{foundry_endpoint}/deployments/{foundry_model}",
+            }
+        else:
+            raise ValueError(
+                "MICROSOFTFOUNDRYAI_ENDPOINT must end with /anthropic or /openai."
+            )
+
+        return LLM(
+            **foundry_llm_kwargs,
+            api_key=api_key,
+            max_tokens=max_tokens,
+        )
+
     # If PROVIDER=GEMINI, use Gemini endpoint (requires API key secret).
     # The secret is resolved through SecretsManager based on CLOUD_PROVIDER.
     if provider == "GEMINIAI":
@@ -136,13 +179,13 @@ def build_llm(
     # If PROVIDER=BEDROCKAI, use Amazon Bedrock models (requires API key secret).
     # The secret is resolved through SecretsManager based on CLOUD_PROVIDER.
     if provider == "BEDROCKAI":
-        api_key_secret = os.getenv("API_KEY_SECRET", os.getenv("BEDROCK_AI_API_KEY_SECRET"))
+        api_key_secret = os.getenv("API_KEY_SECRET", os.getenv("BEDROCKAI_API_KEY_SECRET"))
         api_key= secrets_manager.get_secret(api_key_secret) if api_key_secret else None
         region_name = os.getenv("AWS_REGION")
 
         if not api_key:
             raise ValueError(
-                "PROVIDER is set to BEDROCKAI but BEDROCK_AI_API_KEY_SECRET is not set or secret not found.")
+                "PROVIDER is set to BEDROCKAI but BEDROCKAI_API_KEY_SECRET is not set or secret not found.")
 
         if not region_name:
             raise ValueError(
@@ -193,6 +236,7 @@ class LatestAiDevelopment():
     # - PROVIDER=OPENAI  -> OpenAI API
     # - PROVIDER=ANTHROPICAI -> Anthropic API
     # - PROVIDER=AZUREAI   -> Azure OpenAI API
+    # - PROVIDER=MICROSOFTFOUNDRYAI -> Microsoft Foundry AI API
     # - PROVIDER=GEMINIAI  -> Gemini API
     # - PROVIDER=BEDROCKAI -> Amazon Bedrock API
     # - PROVIDER=OLLAMA  -> Ollama (default)
