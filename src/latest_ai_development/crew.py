@@ -181,15 +181,15 @@ def build_llm(
     if provider == "BEDROCKAI":
         api_key_secret = os.getenv("API_KEY_SECRET", os.getenv("BEDROCKAI_API_KEY_SECRET"))
         api_key= secrets_manager.get_secret(api_key_secret) if api_key_secret else None
-        region_name = os.getenv("AWS_REGION")
+        aws_region_name = os.getenv("AWS_REGION_NAME")
 
         if not api_key:
             raise ValueError(
                 "PROVIDER is set to BEDROCKAI but BEDROCKAI_API_KEY_SECRET is not set or secret not found.")
 
-        if not region_name:
+        if not aws_region_name:
             raise ValueError(
-                "PROVIDER is set to BEDROCKAI but AWS_REGION is not set.")
+                "AWS_REGION_NAME is required when PROVIDER is set to BEDROCKAI")
 
         os.environ["AWS_BEARER_TOKEN_BEDROCK"] = api_key    # For crewai compatibility.
 
@@ -202,7 +202,7 @@ def build_llm(
         return LLM(
             model=bedrock_model_route(model_name or "us.anthropic.claude-opus-5"),
             api_key=api_key,
-            aws_region_name=region_name,
+            aws_region_name=aws_region_name,
             max_tokens=max_tokens,
         )
 
