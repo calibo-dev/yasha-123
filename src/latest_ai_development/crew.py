@@ -116,18 +116,18 @@ def build_llm(
     # The secret can come from AWS Secrets Manager or Azure Key Vault based on CLOUD_PROVIDER.
     if provider == "MICROSOFTFOUNDRYAI":
         # Prefer a generic secret env var name. Fallback to AZURE_AI_FOUNDRY_API_KEY_SECRET for backward compatibility.
-        api_key_secret = os.getenv("API_KEY_SECRET", os.getenv("MICROSOFTFOUNDRYAI_API_KEY_SECRET"))
+        api_key_secret = os.getenv("API_KEY_SECRET", os.getenv("MICROSOFT_FOUNDRY_AI_API_KEY_SECRET"))
         api_key = (secrets_manager.get_secret(api_key_secret) if api_key_secret else None)
 
         if not api_key:
             raise ValueError(
-                "PROVIDER is set to MICROSOFTFOUNDRYAI but API_KEY_SECRET/MICROSOFTFOUNDRYAI_API_KEY_SECRET is not set or secret not found."
+                "PROVIDER is set to MICROSOFTFOUNDRYAI but API_KEY_SECRET/MICROSOFT_FOUNDRY_AI_API_KEY_SECRET is not set or secret not found."
             )
         
-        foundry_endpoint = os.getenv("MICROSOFTFOUNDRYAI_ENDPOINT")
+        foundry_endpoint = os.getenv("MICROSOFT_FOUNDRY_AI_ENDPOINT")
         if not foundry_endpoint:
             raise ValueError(
-                "PROVIDER is set to MICROSOFTFOUNDRYAI but MICROSOFTFOUNDRYAI_ENDPOINT is not set."
+                "PROVIDER is set to MICROSOFTFOUNDRYAI but MICROSOFT_FOUNDRY_AI_ENDPOINT is not set."
             )
 
         foundry_model = model_name or "gpt-4.1-mini"
@@ -146,7 +146,7 @@ def build_llm(
             }
         else:
             raise ValueError(
-                "MICROSOFTFOUNDRYAI_ENDPOINT must end with /anthropic or /openai."
+                "MICROSOFT_FOUNDRY_AI_ENDPOINT must end with /anthropic or /openai."
             )
 
         return LLM(
@@ -179,13 +179,13 @@ def build_llm(
     # If PROVIDER=BEDROCKAI, use Amazon Bedrock models (requires API key secret).
     # The secret is resolved through SecretsManager based on CLOUD_PROVIDER.
     if provider == "BEDROCKAI":
-        api_key_secret = os.getenv("API_KEY_SECRET", os.getenv("BEDROCKAI_API_KEY_SECRET"))
+        api_key_secret = os.getenv("API_KEY_SECRET", os.getenv("BEDROCK_AI_API_KEY_SECRET"))
         api_key= secrets_manager.get_secret(api_key_secret) if api_key_secret else None
         aws_region_name = os.getenv("AWS_REGION_NAME")
 
         if not api_key:
             raise ValueError(
-                "PROVIDER is set to BEDROCKAI but BEDROCKAI_API_KEY_SECRET is not set or secret not found.")
+                "PROVIDER is set to BEDROCKAI but BEDROCK_AI_API_KEY_SECRET is not set or secret not found.")
 
         if not aws_region_name:
             raise ValueError(
