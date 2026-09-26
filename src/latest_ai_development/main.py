@@ -167,7 +167,7 @@ async def ask(request: TopicRequest):
     try:
         from latest_ai_development.crew import LatestAiDevelopment
 
-        result = LatestAiDevelopment().crew().kickoff(inputs=inputs)
+        result = await LatestAiDevelopment().crew().kickoff_async(inputs=inputs)
         return {"status": "success", "response": result}
     except Exception as e:
         logger.error(f"Error occurred while asking the crew: {e}")
