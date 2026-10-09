@@ -14,6 +14,7 @@ The agent system is built on CrewAI 1.10.1 and uses:
   - `PROVIDER=MICROSOFTFOUNDRYAI`: Uses Microsoft Foundry AI models (requires API key secret retrieval)
   - `PROVIDER=GEMINIAI`: Uses Gemini models (requires API key secret retrieval)
   - `PROVIDER=BEDROCKAI`: Uses Amazon Bedrock models (requires API key secret retrieval)
+  - `PROVIDER=LITELLM`: Uses LiteLLM proxy models (requires API key secret retrieval)
   - `PROVIDER=OLLAMA` (default): Uses Ollama with llama3.2 model
 - **Process Type**: Sequential
 - **Framework**: CrewAI with FastAPI integration
@@ -135,17 +136,18 @@ run_with_trigger '<json_payload>'
 
 ## Environment Variables
 
-- `PROVIDER`: LLM provider selection (OPENAI, ANTHROPICAI, AZUREAI, MICROSOFTFOUNDRYAI, GEMINIAI, BEDROCKAI, or OLLAMA, default: OLLAMA)
+- `PROVIDER`: LLM provider selection (OPENAI, ANTHROPICAI, AZUREAI, MICROSOFTFOUNDRYAI, GEMINIAI, BEDROCKAI, LITELLM, or OLLAMA, default: OLLAMA)
 - `CLOUD_PROVIDER`: Secret backend selection (`AWS` or `AZURE`)
 - `API_KEY_SECRET`: Preferred secret name used to retrieve the provider API key
 - `OPENAI_API_KEY_SECRET`: Backward-compatible fallback secret name for OpenAI when `API_KEY_SECRET` is not set
 - `ANTHROPICAI_API_KEY_SECRET`: Backward-compatible fallback secret name for Anthropic when `API_KEY_SECRET` is not set
 - `AZUREAI_OPENAI_API_KEY_SECRET`: Backward-compatible fallback secret name for Azure OpenAI when `API_KEY_SECRET` is not set
 - `MICROSOFT_FOUNDRY_AI_API_KEY_SECRET`: Backward-compatible fallback secret name for Microsoft Foundry AI when `API_KEY_SECRET` is not set
-- `MICROSOFT_FOUNDRY_AI_ENDPOINT`: Microsoft Foundry AI operation endpoint.
+- `MICROSOFT_FOUNDRY_AI_ENDPOINT`: Microsoft Foundry AI operation endpoint
 - `GEMINIAI_API_KEY_SECRET`: Backward-compatible fallback secret name for Gemini when `API_KEY_SECRET` is not set
 - `BEDROCK_AI_API_KEY_SECRET`: Backward-compatible fallback secret name for Amazon Bedrock when `API_KEY_SECRET` is not set
-- Bedrock model IDs must be text-generating models; embedding, image, video, and rerank models are not valid for this CrewAI crew
+- `LITELLM_API_KEY_SECRET`: Backward-compatible fallback secret name for LiteLLM when `API_KEY_SECRET` is not set
+- `LITELLM_API_BASE`: LiteLLM AI gateway base URL
 - `OLLAMA_BASE_URL`: Base URL for Ollama API (used when PROVIDER=OLLAMA)
 - `TRACING_BACKEND`: Tracing backend selector (`LANGSMITH`, `CREWAI`, or `NONE`). When unset or blank, the app falls back to `CREWAI`.
 - `LANGSMITH_ENDPOINT`: LangSmith API endpoint (for example `https://api.smith.langchain.com`)

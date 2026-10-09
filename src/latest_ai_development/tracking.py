@@ -47,7 +47,7 @@ def _instrument_provider_openinference(provider: str, tracer_provider) -> None:
     provider = (provider or "").strip().upper()
 
     try:
-        if provider in {"OPENAI", "AZUREAI"}:
+        if provider in {"OPENAI", "AZUREAI","LITELLM"}:
             from openinference.instrumentation.openai import OpenAIInstrumentor
 
             _instrument_openinference_sdk(OpenAIInstrumentor, tracer_provider)

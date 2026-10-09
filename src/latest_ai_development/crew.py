@@ -29,7 +29,7 @@ def build_llm(
 
     IMPORTANT FOR AI / FUTURE EDITS:
     - PROVIDER is a COMMON env var for the whole app
-      (OPENAI / ANTHROPICAI /  AZUREAI / MICROSOFTFOUNDRYAI / GEMINIAI / BEDROCKAI / OLLAMA).
+      (OPENAI / ANTHROPICAI /  AZUREAI / MICROSOFTFOUNDRYAI / GEMINIAI / BEDROCKAI / LITELLM / OLLAMA).
     - CLOUD_PROVIDER controls where secrets are loaded from (AWS / AZURE).
     - model_name is allowed to differ PER AGENT (read from env per agent).
     - temperature/top_p/max_tokens are HARD-CODED PER AGENT in this file
@@ -115,7 +115,7 @@ def build_llm(
     # If PROVIDER=MICROSOFTFOUNDRYAI, use the Microsoft Foundry AI endpoint (requires API key secret + endpoint).
     # The secret can come from AWS Secrets Manager or Azure Key Vault based on CLOUD_PROVIDER.
     if provider == "MICROSOFTFOUNDRYAI":
-        # Prefer a generic secret env var name. Fallback to AZURE_AI_FOUNDRY_API_KEY_SECRET for backward compatibility.
+        # Prefer a generic secret env var name. Fallback to MICROSOFT_FOUNDRY_AI_API_KEY_SECRET for backward compatibility.
         api_key_secret = os.getenv("API_KEY_SECRET", os.getenv("MICROSOFT_FOUNDRY_AI_API_KEY_SECRET"))
         api_key = (secrets_manager.get_secret(api_key_secret) if api_key_secret else None)
 
@@ -206,6 +206,29 @@ def build_llm(
             max_tokens=max_tokens,
         )
 
+    # If PROVIDER=LITELLM, use LiteLLM proxy models (requires API key secret).
+    # The secret is resolved through SecretsManager based on CLOUD_PROVIDER.
+    if provider == "LITELLM":
+        api_key_secret = os.getenv("API_KEY_SECRET", os.getenv("LITELLM_API_KEY_SECRET"))
+        api_key = secrets_manager.get_secret(api_key_secret) if api_key_secret else None
+        api_base = os.getenv("LITELLM_API_BASE")
+
+        if not api_key:
+            raise ValueError(
+                "PROVIDER is set to LITELLM but API_KEY_SECRET/LITELLM_API_KEY_SECRET is not set or secret not found."
+            )
+        if not api_base:
+            raise ValueError(
+                "PROVIDER is set to LITELLM but LITELLM_API_BASE is not set."
+            )
+
+        return LLM(
+            model=model_name,
+            api_key=api_key,
+            api_base=api_base,
+            max_tokens=max_tokens,
+        )
+
     # Default: Ollama configuration (no API key required).
     # If PROVIDER=OLLAMA or not set, use Ollama with a local or remote base URL.
     return LLM(
@@ -239,6 +262,7 @@ class LatestAiDevelopment():
     # - PROVIDER=MICROSOFTFOUNDRYAI -> Microsoft Foundry AI API
     # - PROVIDER=GEMINIAI  -> Gemini API
     # - PROVIDER=BEDROCKAI -> Amazon Bedrock API
+    # - PROVIDER=LITELLM -> LiteLLM API
     # - PROVIDER=OLLAMA  -> Ollama (default)
     #
     # IMPORTANT FOR AI / FUTURE EDITS:
