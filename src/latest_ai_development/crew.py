@@ -19,6 +19,7 @@ secrets_manager = SecretsManager()
 
 def build_llm(
     provider: str,
+    litellm_api_base: str,
     model_name: str,
     temperature: float,
     top_p: float,
@@ -211,7 +212,7 @@ def build_llm(
     if provider == "LITELLM":
         api_key_secret = os.getenv("API_KEY_SECRET", os.getenv("LITELLM_API_KEY_SECRET"))
         api_key = secrets_manager.get_secret(api_key_secret) if api_key_secret else None
-        api_base = os.getenv("LITELLM_API_BASE")
+        api_base = litellm_api_base
 
         if not api_key:
             raise ValueError(
@@ -219,7 +220,7 @@ def build_llm(
             )
         if not api_base:
             raise ValueError(
-                "PROVIDER is set to LITELLM but LITELLM_API_BASE is not set."
+                "PROVIDER is set to LITELLM but litellm_api_base was not supplied."
             )
 
         return LLM(
@@ -284,12 +285,14 @@ class LatestAiDevelopment():
     AGENT_LLM_SETTINGS: Dict[str, Dict[str, Any]] = {
         "researcher": {
             "model": "gpt-4.1-mini",
+            "litellm_api_base": "https://ai-gateway.devtools.ibdp.calibo.com",
             "temperature": 0.1,
             "top_p": 0.3,
             "max_tokens": 4000,
         },
         "reporting_analyst": {
             "model": "gpt-4.1-mini",
+           "litellm_api_base": "https://ai-gateway.devtools.ibdp.calibo.com",
             "temperature": 0.2,
             "top_p": 0.8,
             "max_tokens": 4000,
@@ -327,6 +330,7 @@ class LatestAiDevelopment():
         cfg = self.AGENT_LLM_SETTINGS[agent_key]
 
         model_name = cfg.get("model")
+        litellm_api_base = cfg.get("litellm_api_base")
 
         temperature = self._get_generation_param(
             cfg, "temperature", "DEFAULT_TEMPERATURE", 0.1, float
@@ -341,6 +345,7 @@ class LatestAiDevelopment():
 
         return build_llm(
             provider=self.provider,
+            litellm_api_base=litellm_api_base,
             model_name=model_name,
             temperature=temperature,
             top_p=top_p,
