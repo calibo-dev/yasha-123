@@ -177,6 +177,7 @@ PYTHONPATH=src uv run python -m latest_ai_development.main
 - `GEMINIAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
 - For the LiteLLM provider, set `API_KEY_SECRET` to the secret name that stores the LiteLLM API key.
 - `LITELLM_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
+- `CONFIGURATION_NAME` is supported only as a backward-compatible fallback when `API_KEY_SECRET` or `LITELLM_API_KEY_SECRET` is not set.
 - For the Ollama provider, set `OLLAMA_BASE_URL` to the Ollama API base URL.
 - When using AWS Secrets Manager, configure `AWS_REGION` and standard AWS credentials for `boto3`.
 - When using Azure, configure `AZURE_KEY_VAULT_URL` and an Azure identity supported by `DefaultAzureCredential`.

@@ -210,13 +210,13 @@ def build_llm(
     # If PROVIDER=LITELLM, use LiteLLM proxy models (requires API key secret).
     # The secret is resolved through SecretsManager based on CLOUD_PROVIDER.
     if provider == "LITELLM":
-        api_key_secret = os.getenv("API_KEY_SECRET", os.getenv("LITELLM_API_KEY_SECRET"))
+        api_key_secret = (os.getenv("API_KEY_SECRET") or os.getenv("LITELLM_API_KEY_SECRET") or os.getenv("CONFIGURATION_NAME"))
         api_key = secrets_manager.get_secret(api_key_secret) if api_key_secret else None
         api_base = litellm_api_base
 
         if not api_key:
             raise ValueError(
-                "PROVIDER is set to LITELLM but API_KEY_SECRET/LITELLM_API_KEY_SECRET is not set or secret not found."
+                "PROVIDER is set to LITELLM but API_KEY_SECRET/LITELLM_API_KEY_SECRET/CONFIGURATION_NAME is not set or secret not found."
             )
         if not api_base:
             raise ValueError(
@@ -285,16 +285,16 @@ class LatestAiDevelopment():
     AGENT_LLM_SETTINGS: Dict[str, Dict[str, Any]] = {
         "researcher": {
             "model": "gpt-4.1-mini",
-            "litellm_api_base": "https://ai-gateway.devtools.ibdp.calibo.com",
             "temperature": 0.1,
             "top_p": 0.3,
+           #"litellm_api_base": "https://ai-gateway.devtools.ibdp.calibo.com"(Only used for litellm provider),
             "max_tokens": 4000,
         },
         "reporting_analyst": {
             "model": "gpt-4.1-mini",
-           "litellm_api_base": "https://ai-gateway.devtools.ibdp.calibo.com",
             "temperature": 0.2,
             "top_p": 0.8,
+           #"litellm_api_base": "https://ai-gateway.devtools.ibdp.calibo.com"(Only used for litellm provider),
             "max_tokens": 4000,
         }
     }
