@@ -19,7 +19,7 @@ secrets_manager = SecretsManager()
 
 def build_llm(
     provider: str,
-    litellm_api_base: str | None,
+    api_base: str | None,
     auth: str | None,
     model_name: str,
     temperature: float,
@@ -34,9 +34,8 @@ def build_llm(
       (OPENAI / ANTHROPICAI /  AZUREAI / MICROSOFTFOUNDRYAI / GEMINIAI / BEDROCKAI / LITELLM / OLLAMA).
     - CLOUD_PROVIDER controls where secrets are loaded from (AWS / AZURE).
     - model_name is allowed to differ PER AGENT (read from env per agent).
-    - litellm_api_base and auth are supplied per agent through AGENT_LLM_SETTINGS.
-      For LiteLLM, auth is the preferred secret name and litellm_api_base is
-      the base URL.
+    - api_base and auth are supplied per agent through AGENT_LLM_SETTINGS.
+      For LiteLLM, auth is the name of the environment variable containing secret name and api_base is the base URL.
     - temperature/top_p/max_tokens are HARD-CODED PER AGENT in this file
       (do NOT read these from env, per requirement).
     - For Azure OpenAI: model_name should typically be the AZURE DEPLOYMENT NAME.
@@ -214,26 +213,24 @@ def build_llm(
     # If PROVIDER=LITELLM, use LiteLLM proxy models (requires API key secret).
     # The secret is resolved through SecretsManager based on CLOUD_PROVIDER.
     if provider == "LITELLM":
-        api_key_secret = auth or os.getenv("API_KEY_SECRET", os.getenv("LITELLM_API_KEY_SECRET")
-        )
+        auth_secret_name = os.getenv(auth) if auth else None
+        api_key_secret = auth_secret_name or os.getenv("API_KEY_SECRET", os.getenv("LITELLM_API_KEY_SECRET"))
         api_key = secrets_manager.get_secret(api_key_secret) if api_key_secret else None
-        api_base = litellm_api_base
 
         if not api_key:
             raise ValueError(
-                "PROVIDER is set to LITELLM but auth/API_KEY_SECRET/"
-                "LITELLM_API_KEY_SECRET is not set or the secret was not found."
+                "PROVIDER is set to LITELLM but auth does not reference a "
+                "configured environment variable and API_KEY_SECRET/"
+                "LITELLM_API_KEY_SECRET is not set, or the secret was not found."
             )
         if not api_base:
             raise ValueError(
-                "PROVIDER is set to LITELLM but litellm_api_base was not supplied."
-            )
+                "PROVIDER is set to LITELLM but api_base was not supplied.")
 
         return LLM(
             model=model_name,
             api_key=api_key,
             api_base=api_base,
-            max_tokens=max_tokens,
         )
 
     # Default: Ollama configuration (no API key required).
@@ -334,7 +331,7 @@ class LatestAiDevelopment():
         cfg = self.AGENT_LLM_SETTINGS[agent_key]
 
         model_name = cfg.get("model")
-        litellm_api_base = cfg.get("litellm_api_base")
+        api_base = cfg.get("api_base")
         auth = cfg.get("auth")
 
         temperature = self._get_generation_param(
@@ -350,7 +347,7 @@ class LatestAiDevelopment():
 
         return build_llm(
             provider=self.provider,
-            litellm_api_base=litellm_api_base,
+            api_base=api_base,
             auth=auth,
             model_name=model_name,
             temperature=temperature,
