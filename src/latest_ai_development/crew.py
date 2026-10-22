@@ -19,7 +19,8 @@ secrets_manager = SecretsManager()
 
 def build_llm(
     provider: str,
-    litellm_api_base: str,
+    litellm_api_base: str | None,
+    auth: str | None,
     model_name: str,
     temperature: float,
     top_p: float,
@@ -33,6 +34,9 @@ def build_llm(
       (OPENAI / ANTHROPICAI /  AZUREAI / MICROSOFTFOUNDRYAI / GEMINIAI / BEDROCKAI / LITELLM / OLLAMA).
     - CLOUD_PROVIDER controls where secrets are loaded from (AWS / AZURE).
     - model_name is allowed to differ PER AGENT (read from env per agent).
+    - litellm_api_base and auth are supplied per agent through AGENT_LLM_SETTINGS.
+      For LiteLLM, auth is the preferred secret name and litellm_api_base is
+      the base URL.
     - temperature/top_p/max_tokens are HARD-CODED PER AGENT in this file
       (do NOT read these from env, per requirement).
     - For Azure OpenAI: model_name should typically be the AZURE DEPLOYMENT NAME.
@@ -210,13 +214,15 @@ def build_llm(
     # If PROVIDER=LITELLM, use LiteLLM proxy models (requires API key secret).
     # The secret is resolved through SecretsManager based on CLOUD_PROVIDER.
     if provider == "LITELLM":
-        api_key_secret = (os.getenv("API_KEY_SECRET") or os.getenv("LITELLM_API_KEY_SECRET") or os.getenv("CONFIGURATION_NAME"))
+        api_key_secret = auth or os.getenv("API_KEY_SECRET", os.getenv("LITELLM_API_KEY_SECRET")
+        )
         api_key = secrets_manager.get_secret(api_key_secret) if api_key_secret else None
         api_base = litellm_api_base
 
         if not api_key:
             raise ValueError(
-                "PROVIDER is set to LITELLM but API_KEY_SECRET/LITELLM_API_KEY_SECRET/CONFIGURATION_NAME is not set or secret not found."
+                "PROVIDER is set to LITELLM but auth/API_KEY_SECRET/"
+                "LITELLM_API_KEY_SECRET is not set or the secret was not found."
             )
         if not api_base:
             raise ValueError(
@@ -287,14 +293,12 @@ class LatestAiDevelopment():
             "model": "gpt-4.1-mini",
             "temperature": 0.1,
             "top_p": 0.3,
-           #"litellm_api_base": "https://ai-gateway.devtools.ibdp.calibo.com"(Only used for litellm provider),
             "max_tokens": 4000,
         },
         "reporting_analyst": {
             "model": "gpt-4.1-mini",
             "temperature": 0.2,
             "top_p": 0.8,
-           #"litellm_api_base": "https://ai-gateway.devtools.ibdp.calibo.com"(Only used for litellm provider),
             "max_tokens": 4000,
         }
     }
@@ -331,6 +335,7 @@ class LatestAiDevelopment():
 
         model_name = cfg.get("model")
         litellm_api_base = cfg.get("litellm_api_base")
+        auth = cfg.get("auth")
 
         temperature = self._get_generation_param(
             cfg, "temperature", "DEFAULT_TEMPERATURE", 0.1, float
@@ -346,6 +351,7 @@ class LatestAiDevelopment():
         return build_llm(
             provider=self.provider,
             litellm_api_base=litellm_api_base,
+            auth=auth,
             model_name=model_name,
             temperature=temperature,
             top_p=top_p,

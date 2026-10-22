@@ -14,7 +14,7 @@ The agent system is built on CrewAI 1.10.1 and uses:
   - `PROVIDER=MICROSOFTFOUNDRYAI`: Uses Microsoft Foundry AI models (requires API key secret retrieval)
   - `PROVIDER=GEMINIAI`: Uses Gemini models (requires API key secret retrieval)
   - `PROVIDER=BEDROCKAI`: Uses Amazon Bedrock models (requires API key secret retrieval)
-  - `PROVIDER=LITELLM`: Uses LiteLLM proxy models (requires API key secret retrieval)
+  - `PROVIDER=LITELLM`: Uses LiteLLM proxy models configured in `AGENT_LLM_SETTINGS`; no fallback model is used
   - `PROVIDER=OLLAMA` (default): Uses Ollama with llama3.2 model
 - **Process Type**: Sequential
 - **Framework**: CrewAI with FastAPI integration
@@ -146,8 +146,8 @@ run_with_trigger '<json_payload>'
 - `MICROSOFT_FOUNDRY_AI_ENDPOINT`: Microsoft Foundry AI operation endpoint
 - `GEMINIAI_API_KEY_SECRET`: Backward-compatible fallback secret name for Gemini when `API_KEY_SECRET` is not set
 - `BEDROCK_AI_API_KEY_SECRET`: Backward-compatible fallback secret name for Amazon Bedrock when `API_KEY_SECRET` is not set
-- `LITELLM_API_KEY_SECRET`: Backward-compatible fallback secret name for LiteLLM when `API_KEY_SECRET` is not set
-- `CONFIGURATION_NAME`: Backward-compatible fallback secret name for LiteLLM when `API_KEY_SECRET` or `LITELLM_API_KEY_SECRET` is not set
+- `auth` in `AGENT_LLM_SETTINGS`: Preferred per-agent LiteLLM secret name; it is resolved through the configured secret manager
+- `LITELLM_API_KEY_SECRET`: Backward-compatible LiteLLM secret-name fallback when per-agent `auth` and `API_KEY_SECRET` are not set
 - `OLLAMA_BASE_URL`: Base URL for Ollama API (used when PROVIDER=OLLAMA)
 - `TRACING_BACKEND`: Tracing backend selector (`LANGSMITH`, `CREWAI`, or `NONE`). When unset or blank, the app falls back to `CREWAI`.
 - `LANGSMITH_ENDPOINT`: LangSmith API endpoint (for example `https://api.smith.langchain.com`)
