@@ -175,7 +175,8 @@ PYTHONPATH=src uv run python -m latest_ai_development.main
 - For Microsoft Foundry AI, set `MICROSOFT_FOUNDRY_AI_ENDPOINT` to the Microsoft Foundry AI operation endpoint. Eg. https://<resource-name>resource.services.ai.azure.com/openai
 - For the Gemini provider, set `API_KEY_SECRET` to the secret name that stores the Gemini API key.
 - `GEMINIAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
-- For the LiteLLM provider, set  `LITELLM_API_KEY_SECRET` to the secret name that stores the LiteLLM API key.
+- For the LiteLLM provider, per-agent `auth` in `AGENT_LLM_SETTINGS` names an environment variable such as `LITELLM_API_KEY_DEMO_SECRET`. Set that environment variable to the AWS Secrets Manager or Azure Key Vault secret name that stores the LiteLLM API key. Different agents may reference different environment variables.
+- `API_KEY_SECRET` and `LITELLM_API_KEY_SECRET` remain fallbacks when the per-agent `auth` environment variable is absent or unset.
 - For the Ollama provider, set `OLLAMA_BASE_URL` to the Ollama API base URL.
 - When using AWS Secrets Manager, configure `AWS_REGION` and standard AWS credentials for `boto3`.
 - When using Azure, configure `AZURE_KEY_VAULT_URL` and an Azure identity supported by `DefaultAzureCredential`.

@@ -146,7 +146,8 @@ run_with_trigger '<json_payload>'
 - `MICROSOFT_FOUNDRY_AI_ENDPOINT`: Microsoft Foundry AI operation endpoint
 - `GEMINIAI_API_KEY_SECRET`: Backward-compatible fallback secret name for Gemini when `API_KEY_SECRET` is not set
 - `BEDROCK_AI_API_KEY_SECRET`: Backward-compatible fallback secret name for Amazon Bedrock when `API_KEY_SECRET` is not set
-- `LITELLM_API_KEY_SECRET`: LiteLLM secret-name environment variable and fallback when per-agent `auth` and `API_KEY_SECRET` are not set
+- `auth` in `AGENT_LLM_SETTINGS`: The name of an environment variable whose value is the LiteLLM secret-store secret name; each agent may reference a different variable (for example, `LITELLM_API_KEY_DEMO_SECRET`)
+- `LITELLM_API_KEY_SECRET`: LiteLLM secret-name fallback when the per-agent `auth` environment variable and `API_KEY_SECRET` are not set
 - `OLLAMA_BASE_URL`: Base URL for Ollama API (used when PROVIDER=OLLAMA)
 - `TRACING_BACKEND`: Tracing backend selector (`LANGSMITH`, `CREWAI`, or `NONE`). When unset or blank, the app falls back to `CREWAI`.
 - `LANGSMITH_ENDPOINT`: LangSmith API endpoint (for example `https://api.smith.langchain.com`)
