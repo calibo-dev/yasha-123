@@ -19,6 +19,8 @@ secrets_manager = SecretsManager()
 
 def build_llm(
     provider: str,
+    api_base: str | None,
+    auth: str | None,
     model_name: str,
     temperature: float,
     top_p: float,
@@ -29,9 +31,11 @@ def build_llm(
 
     IMPORTANT FOR AI / FUTURE EDITS:
     - PROVIDER is a COMMON env var for the whole app
-      (OPENAI / ANTHROPICAI /  AZUREAI / MICROSOFTFOUNDRYAI / GEMINIAI / BEDROCKAI / OLLAMA).
+      (OPENAI / ANTHROPICAI /  AZUREAI / MICROSOFTFOUNDRYAI / GEMINIAI / BEDROCKAI / LITELLM / OLLAMA).
     - CLOUD_PROVIDER controls where secrets are loaded from (AWS / AZURE).
     - model_name is allowed to differ PER AGENT (read from env per agent).
+    - api_base and auth are supplied per agent through AGENT_LLM_SETTINGS.
+      For LiteLLM, auth is the name of the environment variable containing secret name and api_base is the base URL.
     - temperature/top_p/max_tokens are HARD-CODED PER AGENT in this file
       (do NOT read these from env, per requirement).
     - For Azure OpenAI: model_name should typically be the AZURE DEPLOYMENT NAME.
@@ -115,7 +119,7 @@ def build_llm(
     # If PROVIDER=MICROSOFTFOUNDRYAI, use the Microsoft Foundry AI endpoint (requires API key secret + endpoint).
     # The secret can come from AWS Secrets Manager or Azure Key Vault based on CLOUD_PROVIDER.
     if provider == "MICROSOFTFOUNDRYAI":
-        # Prefer a generic secret env var name. Fallback to AZURE_AI_FOUNDRY_API_KEY_SECRET for backward compatibility.
+        # Prefer a generic secret env var name. Fallback to MICROSOFT_FOUNDRY_AI_API_KEY_SECRET for backward compatibility.
         api_key_secret = os.getenv("API_KEY_SECRET", os.getenv("MICROSOFT_FOUNDRY_AI_API_KEY_SECRET"))
         api_key = (secrets_manager.get_secret(api_key_secret) if api_key_secret else None)
 
@@ -206,6 +210,29 @@ def build_llm(
             max_tokens=max_tokens,
         )
 
+    # If PROVIDER=LITELLM, use LiteLLM proxy models (requires API key secret).
+    # The secret is resolved through SecretsManager based on CLOUD_PROVIDER.
+    if provider == "LITELLM":
+        auth_secret_name = os.getenv(auth) if auth else None
+        api_key_secret = auth_secret_name or os.getenv("API_KEY_SECRET", os.getenv("LITELLM_API_KEY_SECRET"))
+        api_key = secrets_manager.get_secret(api_key_secret) if api_key_secret else None
+
+        if not api_key:
+            raise ValueError(
+                "PROVIDER is set to LITELLM but auth does not reference a "
+                "configured environment variable and API_KEY_SECRET/"
+                "LITELLM_API_KEY_SECRET is not set, or the secret was not found."
+            )
+        if not api_base:
+            raise ValueError(
+                "PROVIDER is set to LITELLM but api_base was not supplied.")
+
+        return LLM(
+            model=model_name,
+            api_key=api_key,
+            api_base=api_base,
+        )
+
     # Default: Ollama configuration (no API key required).
     # If PROVIDER=OLLAMA or not set, use Ollama with a local or remote base URL.
     return LLM(
@@ -239,6 +266,7 @@ class LatestAiDevelopment():
     # - PROVIDER=MICROSOFTFOUNDRYAI -> Microsoft Foundry AI API
     # - PROVIDER=GEMINIAI  -> Gemini API
     # - PROVIDER=BEDROCKAI -> Amazon Bedrock API
+    # - PROVIDER=LITELLM -> LiteLLM API
     # - PROVIDER=OLLAMA  -> Ollama (default)
     #
     # IMPORTANT FOR AI / FUTURE EDITS:
@@ -303,6 +331,8 @@ class LatestAiDevelopment():
         cfg = self.AGENT_LLM_SETTINGS[agent_key]
 
         model_name = cfg.get("model")
+        api_base = cfg.get("api_base")
+        auth = cfg.get("auth")
 
         temperature = self._get_generation_param(
             cfg, "temperature", "DEFAULT_TEMPERATURE", 0.1, float
@@ -317,6 +347,8 @@ class LatestAiDevelopment():
 
         return build_llm(
             provider=self.provider,
+            api_base=api_base,
+            auth=auth,
             model_name=model_name,
             temperature=temperature,
             top_p=top_p,
