@@ -300,26 +300,18 @@ class LatestAiDevelopment():
     # PROVIDER=LITELLM alone is insufficient. See the standalone setup in readme.md.
     AGENT_LLM_SETTINGS: Dict[str, Dict[str, Any]] = {
         "researcher": {
-            "provider": "LiteLLM",
-            "model": "OpenAI-Test-Model-9",
-            "config_name": "LiteLLM-Configuration-Demo",
-            "auth": "LiteLLM_Configuration_Demo_SECRET",
-            "aiGatewayName": "LITELLM",
-            "litellm_api_base": "https://ai-gateway.devtools.ibdp.calibo.com",
-            "temperature": None,
-            "top_p": None,
-            "max_tokens": None,
+            "provider": "OPENAI",
+            "model": "gpt-4.1-mini",
+            "temperature": 0.1,
+            "top_p": 0.3,
+            "max_tokens": 4000,
         },
         "reporting_analyst": {
-            "provider": "LiteLLM",
-            "model": "OpenAI-Test-Model-9",
-            "config_name": "LiteLLM-Configuration-Demo",
-            "auth": "LiteLLM_Configuration_Demo_SECRET",
-            "aiGatewayName": "LITELLM",
-            "litellm_api_base": "https://ai-gateway.devtools.ibdp.calibo.com",
-            "temperature": None,
-            "top_p": None,
-            "max_tokens": None,
+            "provider": "OPENAI",
+            "model": "gpt-4.1-mini",
+            "temperature": 0.2,
+            "top_p": 0.8,
+            "max_tokens": 4000,
         }
     }
 
