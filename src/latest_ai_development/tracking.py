@@ -1,7 +1,13 @@
 import logging
 import os
+import re
+from pathlib import Path
+
+import yaml
 
 from dotenv import load_dotenv
+from opentelemetry.sdk.trace import ReadableSpan
+from opentelemetry.sdk.trace.export import BatchSpanProcessor
 
 load_dotenv()
 
@@ -9,6 +15,55 @@ from latest_ai_development.secrets_manager import SecretsManager
 
 logger = logging.getLogger("uvicorn.error")
 _TRACING_INITIALIZED = False
+
+
+def _span_display_name(span: ReadableSpan, task_agents: dict[str, str]) -> str:
+    attributes = span.attributes or {}
+    scope = span.instrumentation_scope
+    scope_name = scope.name if scope else ""
+    if scope_name == "openinference.instrumentation.crewai":
+        if re.match(r"^Flow_[0-9a-f-]{36}\.", span.name, re.IGNORECASE):
+            method = attributes.get("flow.node.name")
+            return str(method) if method else "agent_execution"
+        if attributes.get("task_id") and attributes.get("task_name"):
+            role = attributes.get("graph.node.id")
+            task = str(attributes["task_name"])
+            return task_agents.get(task) or str(role or task)
+        if attributes.get("crew_id") and span.name.endswith(".kickoff"):
+            return span.name.removesuffix(".kickoff")
+    if scope_name.startswith("openinference.instrumentation.") and attributes.get("openinference.span.kind") == "LLM":
+        model = attributes.get("llm.model_name")
+        if model:
+            return str(model)
+    return span.name
+
+
+class NamedSpanProcessor(BatchSpanProcessor):
+    """Rename ended snapshots, preserving the original trace structure and data."""
+
+    def __init__(self, exporter, *args, **kwargs):
+        tasks = yaml.safe_load((Path(__file__).parent / "config/tasks.yaml").read_text()) or {}
+        self._task_agents = {name: config["agent"] for name, config in tasks.items() if config.get("agent")}
+        super().__init__(exporter, *args, **kwargs)
+
+    def on_end(self, span: ReadableSpan) -> None:
+        name = _span_display_name(span, self._task_agents)
+        if name != span.name:
+            span = ReadableSpan(
+                name=name,
+                context=span.context,
+                parent=span.parent,
+                resource=span.resource,
+                attributes=span.attributes,
+                events=span.events,
+                links=span.links,
+                kind=span.kind,
+                status=span.status,
+                start_time=span.start_time,
+                end_time=span.end_time,
+                instrumentation_scope=span.instrumentation_scope,
+            )
+        super().on_end(span)
 
 
 def get_tracing_backend() -> str:
@@ -116,7 +171,11 @@ def initialize_langsmith_tracing() -> None:
             trace.set_tracer_provider(tracer_provider)
 
         tracer_provider.add_span_processor(
-            OtelSpanProcessor(api_key=api_key, project=os.getenv("LANGSMITH_PROJECT"))
+            OtelSpanProcessor(
+                api_key=api_key,
+                project=os.getenv("LANGSMITH_PROJECT"),
+                SpanProcessor=NamedSpanProcessor,
+            )
         )
 
         _instrument_crewai_openinference(tracer_provider)

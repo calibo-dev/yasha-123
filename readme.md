@@ -183,6 +183,25 @@ PYTHONPATH=src uv run python -m latest_ai_development.main
 
 ## 7. Development Guidelines
 
+- **Set the workflow name explicitly.** The `@crew` method passes
+  `name="Research and Reporting Workflow"` to `Crew(...)` for standalone use.
+  Generated applications must replace this with the approved `requirement.title`.
+  This gives CrewAI tracing a use-case name while preserving the template class
+  and package names. `LANGSMITH_PROJECT` independently controls LangSmith project
+  grouping; changing the crew name does not rename the project or instrumentor operation spans.
+
+- **Readable LangSmith spans.** `tracking.py` contains `NamedSpanProcessor`
+  when exporting OpenInference spans. The workflow label omits `.kickoff`; agent
+  labels use the agent identifier assigned in `config/tasks.yaml`, such as
+  `researcher` or `reporting_analyst`. Internal executor labels use `agent_execution`
+  and the actual method name, and model calls use the actual model name, without
+  added `Step:` or `Model:` prefixes. Task names and agent roles remain in span
+  attributes. Trace IDs, parent links, timing, errors, events, and token
+  attributes are preserved. User-named business flows and unrelated telemetry
+  retain their original names. Agent roles in metadata still reflect `config/agents.yaml`,
+  including any interpolated `{topic}` text. Restart the server and run a new
+  request to see the new names; previously stored traces are unchanged.
+
 - **Keep orchestration in `crew.py`, not in `main.py`.** The code comments in `main.py` indicate it’s intended as a lightweight runner and API wrapper.
 - **Prefer YAML changes for behavior tweaks.** Agent roles/goals and task definitions live in `src/latest_ai_development/config/*.yaml`. Keep code changes for wiring/implementation, not for content.
 - **Follow the “src layout” convention consistently.** Imports and runtime execution rely on `PYTHONPATH=src` (mirroring the container’s `PYTHONPATH` approach).

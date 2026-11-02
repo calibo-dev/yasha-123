@@ -18,6 +18,17 @@ The agent system is built on CrewAI 1.10.1 and uses:
   - `PROVIDER=OLLAMA` (default): Uses Ollama with llama3.2 model
 - **Process Type**: Sequential
 - **Framework**: CrewAI with FastAPI integration
+- **Workflow name**: Set `Crew(name=...)` explicitly. The standalone template uses
+  `Research and Reporting Workflow`; generated applications must use the approved
+  `requirement.title`, preserving the class and package names. This is separate
+  from `LANGSMITH_PROJECT`, which controls LangSmith project grouping.
+- **Trace display names**: Keep the naming helpers and `NamedSpanProcessor` in
+  `tracking.py`. They format exported workflow, task/agent, executor
+  step, and model labels while preserving span hierarchy and telemetry attributes.
+  Match the LangGraph convention: display configured agent identifiers from
+  `config/tasks.yaml`, actual executor method names, and actual model names;
+  do not add `Step:` or `Model:` prefixes or use interpolated roles as agent identifiers.
+  Do not rename provider clients to imitate another framework or patch SDK internals.
 - **Python Version**: 3.10 - 3.13
 
 ## Agents
