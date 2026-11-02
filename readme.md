@@ -185,7 +185,13 @@ PYTHONPATH=src uv run python -m latest_ai_development.main
 
 - **Set the workflow name explicitly.** The `@crew` method passes
   `name="Research and Reporting Workflow"` to `Crew(...)` for standalone use.
-  Generated applications must replace this with the approved `requirement.title`.
+  During code generation, replace this literal with a concise use-case name based
+  on the approved `design.summary` in `task_payload.json`. For example, a summary
+  about extracting skills and classifying experience from job applications can
+  produce `name="Job Application Analysis Workflow"`. The coding-request schema
+  has no `requirement.title`; do not require an additional title field. The generated
+  application keeps the chosen name in its code and does not need the design
+  payload at runtime.
   This gives CrewAI tracing a use-case name while preserving the template class
   and package names. `LANGSMITH_PROJECT` independently controls LangSmith project
   grouping; changing the crew name does not rename the project or instrumentor operation spans.

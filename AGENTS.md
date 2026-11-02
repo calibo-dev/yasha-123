@@ -19,8 +19,12 @@ The agent system is built on CrewAI 1.10.1 and uses:
 - **Process Type**: Sequential
 - **Framework**: CrewAI with FastAPI integration
 - **Workflow name**: Set `Crew(name=...)` explicitly. The standalone template uses
-  `Research and Reporting Workflow`; generated applications must use the approved
-  `requirement.title`, preserving the class and package names. This is separate
+  `Research and Reporting Workflow`; generated applications must replace it with
+  a concise use-case name based on the approved `design.summary` in
+  `task_payload.json`. Write that name as a string literal in `Crew(name=...)`;
+  the application does not read the design payload at runtime. The coding-request
+  schema has no `requirement.title`; do not require or invent that field.
+  Preserve the class and package names. This is separate
   from `LANGSMITH_PROJECT`, which controls LangSmith project grouping.
 - **Trace display names**: Keep the naming helpers and `NamedSpanProcessor` in
   `tracking.py`. They format exported workflow, task/agent, executor
