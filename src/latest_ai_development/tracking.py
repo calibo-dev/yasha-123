@@ -85,6 +85,15 @@ def _instrument_crewai_openinference(tracer_provider) -> None:
     _instrument_openinference_sdk(CrewAIInstrumentor, tracer_provider)
 
 
+def instrument_llm_provider(provider: str) -> None:
+    """Instrument the SDK actually selected by each agent's LLM factory."""
+    if not _TRACING_INITIALIZED or get_tracing_backend() != "LANGSMITH":
+        return
+    from opentelemetry import trace
+
+    _instrument_provider_openinference(provider, trace.get_tracer_provider())
+
+
 def initialize_langsmith_tracing() -> None:
     global _TRACING_INITIALIZED
 

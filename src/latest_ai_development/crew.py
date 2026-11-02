@@ -6,7 +6,7 @@ from crewai.agents.agent_builder.base_agent import BaseAgent
 from typing import List, Dict, Any
 from crewai import LLM
 from latest_ai_development.secrets_manager import SecretsManager
-from latest_ai_development.tracking import get_tracing_backend
+from latest_ai_development.tracking import get_tracing_backend, instrument_llm_provider
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -22,26 +22,30 @@ def build_llm(
     api_base: str | None,
     auth: str | None,
     model_name: str,
-    temperature: float,
-    top_p: float,
-    max_tokens: int,
+    temperature: float | None,
+    top_p: float | None,
+    max_tokens: int | None,
+    presence_penalty: float | None = None,
+    frequency_penalty: float | None = None,
+    response_format: dict | None = None,
 ) -> LLM:
     """
     Factory function to build a CrewAI LLM instance.
 
     IMPORTANT FOR AI / FUTURE EDITS:
-    - PROVIDER is a COMMON env var for the whole app
+    - PROVIDER is the default when an agent has no provider setting
       (OPENAI / ANTHROPICAI /  AZUREAI / MICROSOFTFOUNDRYAI / GEMINIAI / BEDROCKAI / LITELLM / OLLAMA).
     - CLOUD_PROVIDER controls where secrets are loaded from (AWS / AZURE).
-    - model_name is allowed to differ PER AGENT (read from env per agent).
+    - model_name is configured per agent in AGENT_LLM_SETTINGS.
     - api_base and auth are supplied per agent through AGENT_LLM_SETTINGS.
       For LiteLLM, auth is the name of the environment variable containing secret name and api_base is the base URL.
-    - temperature/top_p/max_tokens are HARD-CODED PER AGENT in this file
-      (do NOT read these from env, per requirement).
+    - LiteLLM generation settings come only from the agent configuration;
+      missing or null parameters remain unspecified in the gateway request.
     - For Azure OpenAI: model_name should typically be the AZURE DEPLOYMENT NAME.
     """
 
     provider = (provider or "OLLAMA").upper()
+    instrument_llm_provider(provider)
 
     # If PROVIDER=OPENAI, use OpenAI models (requires API key secret).
     # The secret is resolved through SecretsManager based on CLOUD_PROVIDER.
@@ -215,22 +219,34 @@ def build_llm(
     if provider == "LITELLM":
         auth_secret_name = os.getenv(auth) if auth else None
         api_key_secret = auth_secret_name or os.getenv("API_KEY_SECRET", os.getenv("LITELLM_API_KEY_SECRET"))
-        api_key = secrets_manager.get_secret(api_key_secret) if api_key_secret else None
+        if not api_key_secret:
+            raise ValueError(
+                "LiteLLM auth must reference a configured environment variable "
+                "containing the model profile's secret-store secret name, or "
+                "API_KEY_SECRET/LITELLM_API_KEY_SECRET must be set."
+            )
+        api_key = secrets_manager.get_secret(api_key_secret)
 
         if not api_key:
             raise ValueError(
-                "PROVIDER is set to LITELLM but auth does not reference a "
-                "configured environment variable and API_KEY_SECRET/"
-                "LITELLM_API_KEY_SECRET is not set, or the secret was not found."
+                "The configured LiteLLM secret was not found or is empty."
             )
         if not api_base:
             raise ValueError(
                 "PROVIDER is set to LITELLM but api_base was not supplied.")
 
         return LLM(
+            # Use the gateway's OpenAI-compatible API for any upstream provider.
             model=model_name,
+            custom_openai=True,
             api_key=api_key,
             api_base=api_base,
+            temperature=temperature,
+            top_p=top_p,
+            max_tokens=max_tokens,
+            presence_penalty=presence_penalty,
+            frequency_penalty=frequency_penalty,
+            response_format=response_format,
         )
 
     # Default: Ollama configuration (no API key required).
@@ -270,21 +286,18 @@ class LatestAiDevelopment():
     # - PROVIDER=OLLAMA  -> Ollama (default)
     #
     # IMPORTANT FOR AI / FUTURE EDITS:
-    # - PROVIDER is common (one env var for entire crew).
-    # - MODEL is configured PER AGENT via env vars:
-    #     RESEARCHER_MODEL_NAME, WRITER_MODEL_NAME, EDITOR_MODEL_NAME
+    # - PROVIDER is the default; generated settings may select it per agent.
+    # - Models are configured per agent in AGENT_LLM_SETTINGS below.
     # - Generation params are HARD-CODED PER AGENT in this file:
     #     temperature/top_p/max_tokens
 
     provider = os.getenv("PROVIDER", "OLLAMA").upper()
     
-    # -------------------------------------------------------------------------
-    # Add proper comments to understand by llm
-    # These values directly map to your requirement:
-    #
-    # Researcher:   temperature=0, top_p=0.3, max_tokens=1024
-    # Reporting Analyst:    temperature=0.2, top_p=0.8, max_tokens=1500
-    # -------------------------------------------------------------------------
+    # Standalone LiteLLM: configure both starter agents here with provider="LiteLLM",
+    # model=<exact gateway profile name>, litellm_api_base=<gateway URL>, and auth.
+    # For config_name="OpenAI-Provider-Demo", auth="OpenAI_Provider_Demo_SECRET";
+    # that environment variable must contain the secret-store secret name, not a key.
+    # PROVIDER=LITELLM alone is insufficient. See the standalone setup in readme.md.
     AGENT_LLM_SETTINGS: Dict[str, Dict[str, Any]] = {
         "researcher": {
             "model": "gpt-4.1-mini",
@@ -331,8 +344,21 @@ class LatestAiDevelopment():
         cfg = self.AGENT_LLM_SETTINGS[agent_key]
 
         model_name = cfg.get("model")
-        api_base = cfg.get("api_base")
+        api_base = cfg.get("litellm_api_base") or cfg.get("api_base")
         auth = cfg.get("auth")
+        provider = cfg.get("provider") or self.provider
+
+        if provider.upper() == "LITELLM":
+            # None is intentional: CrewAI omits these parameters from the wire.
+            # Do not substitute environment variables or application defaults.
+            return build_llm(
+                provider=provider, api_base=api_base, auth=auth, model_name=model_name,
+                temperature=cfg.get("temperature"), top_p=cfg.get("top_p"),
+                max_tokens=cfg.get("max_tokens"),
+                presence_penalty=cfg.get("presence_penalty"),
+                frequency_penalty=cfg.get("frequency_penalty"),
+                response_format=cfg.get("response_format"),
+            )
 
         temperature = self._get_generation_param(
             cfg, "temperature", "DEFAULT_TEMPERATURE", 0.1, float
@@ -346,7 +372,7 @@ class LatestAiDevelopment():
         )
 
         return build_llm(
-            provider=self.provider,
+            provider=provider,
             api_base=api_base,
             auth=auth,
             model_name=model_name,
