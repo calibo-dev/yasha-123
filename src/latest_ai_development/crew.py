@@ -396,6 +396,9 @@ class LatestAiDevelopment():
         # https://docs.crewai.com/concepts/knowledge#what-is-knowledge
 
         return Crew(
+            # When generating a use case, replace this literal with a concise name
+            # based on task_payload.json's design.summary (no requirement.title).
+            name="Research and Reporting Workflow",
             agents=self.agents, # Automatically created by the @agent decorator
             tasks=self.tasks, # Automatically created by the @task decorator
             process=Process.sequential,
