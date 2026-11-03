@@ -298,6 +298,11 @@ class LatestAiDevelopment():
     # For config_name="OpenAI-Provider-Demo", auth="OpenAI_Provider_Demo_SECRET";
     # that environment variable must contain the secret-store secret name, not a key.
     # PROVIDER=LITELLM alone is insufficient. See the standalone setup in readme.md.
+    # Generated model profiles replace this class attribute in place. Each @agent
+    # below reads it through self._llm_for_agent(); do not add a separate settings
+    # block or another crew class for LiteLLM.
+    # Replace the starter provider and model with the normalized design profile's
+    # values; a per-agent provider takes precedence over the global PROVIDER.
     AGENT_LLM_SETTINGS: Dict[str, Dict[str, Any]] = {
         "researcher": {
             "provider": "OPENAI",

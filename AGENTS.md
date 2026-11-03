@@ -17,6 +17,10 @@ The agent system is built on CrewAI 1.10.1 and uses:
   - `PROVIDER=LITELLM`: Uses LiteLLM proxy models configured in `AGENT_LLM_SETTINGS`; no fallback model is used. Per-agent `provider` overrides this default; `litellm_api_base` selects the gateway endpoint. Pass the configured model directly as `model=model_name`, without adding a provider prefix. Preserve `custom_openai=True` and the generation parameters in `build_llm()`.
   - `PROVIDER=OLLAMA` (default): Uses Ollama with llama3.2 model
 - **Process Type**: Sequential
+- **Generated model settings**: Replace each starter agent's explicit `OPENAI`
+  provider and model with its normalized design model profile in the existing
+  class-level `AGENT_LLM_SETTINGS`. Per-agent provider takes precedence over
+  global `PROVIDER`; do not add a second class or unused module-level settings.
 - **Framework**: CrewAI with FastAPI integration
 - **Python Version**: 3.10 - 3.13
 

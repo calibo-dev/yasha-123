@@ -125,6 +125,33 @@ class LiteLLMTests(unittest.TestCase):
         self.assertNotIn("custom_openai", self.llm.call_args.kwargs)
         self.secrets.get_secret.assert_not_called()
 
+    def test_starter_agents_explicitly_select_openai(self):
+        source = Path(__file__).parents[1] / "src/latest_ai_development/crew.py"
+        tree = ast.parse(source.read_text())
+        crew = next(n for n in tree.body if isinstance(n, ast.ClassDef))
+        settings = next(n for n in crew.body if isinstance(n, ast.AnnAssign)
+                        and isinstance(n.target, ast.Name) and n.target.id == "AGENT_LLM_SETTINGS")
+        self.resolver.AGENT_LLM_SETTINGS = ast.literal_eval(settings.value)
+        with patch.dict(os.environ, {"PROVIDER": "LITELLM", "API_KEY_SECRET": "openai/key"}, clear=True):
+            self.resolver.provider = os.environ["PROVIDER"]
+            for agent, cfg in self.resolver.AGENT_LLM_SETTINGS.items():
+                self.assertEqual(cfg["provider"], "OPENAI")
+                self.resolver._llm_for_agent(agent)
+                self.assertEqual(self.llm.call_args.kwargs["api_key"], "test-key")
+                self.assertNotIn("custom_openai", self.llm.call_args.kwargs)
+                self.assertEqual(self.llm.call_args.kwargs["model"], cfg["model"])
+        self.assertEqual([call.args[0] for call in self.secrets.get_secret.call_args_list],
+                         ["openai/key", "openai/key"])
+
+    def test_litellm_agent_overrides_openai_environment_default(self):
+        with patch.dict(os.environ, {"PROVIDER": "OPENAI", "TEAM_SECRET": "team/key"}, clear=True):
+            self.resolver.provider = os.environ["PROVIDER"]
+            self.resolver._llm_for_agent("analyst")
+        self.assertTrue(self.llm.call_args.kwargs["custom_openai"])
+        self.assertEqual(self.llm.call_args.kwargs["model"], self.settings["model"])
+        self.assertEqual(self.llm.call_args.kwargs["api_base"], self.settings["litellm_api_base"])
+        self.secrets.get_secret.assert_called_once_with("team/key")
+
 
     @unittest.skipUnless(importlib.util.find_spec("crewai"), "CrewAI is not installed")
     def test_real_crewai_sends_exact_alias_and_parameters_to_gateway(self):
