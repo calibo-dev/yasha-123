@@ -41,8 +41,7 @@ class LiteLLMTests(unittest.TestCase):
         self.secrets.get_secret.assert_called_once_with("team/key")
         self.llm.assert_called_once_with(
             model="anthropic/team-profile", custom_openai=True, api_key="test-key",
-            api_base="https://gateway.example/v1", temperature=0.2, top_p=0.8, max_tokens=512,
-            presence_penalty=None, frequency_penalty=None, response_format=None)
+            api_base="https://gateway.example/v1", temperature=None, max_tokens=512)
         self.namespace["instrument_llm_provider"].assert_called_once_with("LITELLM")
 
     def test_missing_and_null_generation_parameters_ignore_environment_defaults(self):
@@ -55,16 +54,20 @@ class LiteLLMTests(unittest.TestCase):
                 with patch.dict(os.environ, {"TEAM_SECRET": "team/key", "DEFAULT_TEMPERATURE": "0.99",
                                              "DEFAULT_TOP_P": "0.99", "DEFAULT_MAX_TOKENS": "37"}, clear=True):
                     self.resolver._llm_for_agent("analyst")
-                for field in ("temperature", "top_p", "max_tokens"):
-                    self.assertIsNone(self.llm.call_args.kwargs[field])
+                self.assertIsNone(self.llm.call_args.kwargs["temperature"])
+                self.assertIsNone(self.llm.call_args.kwargs["max_tokens"])
+                self.assertNotIn("top_p", self.llm.call_args.kwargs)
 
-    def test_additional_parameters_and_zero_are_preserved(self):
+    def test_only_output_limit_overrides_gateway_profile(self):
         self.settings.update(temperature=0, top_p=0, presence_penalty=0, frequency_penalty=0.2,
-                             response_format={"type": "json_object"})
+                             response_format={"type": "json_object"}, max_tokens=0)
         with patch.dict(os.environ, {"TEAM_SECRET": "team/key"}, clear=True):
             self.resolver._llm_for_agent("analyst")
-        for field in ("temperature", "top_p", "presence_penalty", "frequency_penalty", "response_format"):
-            self.assertEqual(self.llm.call_args.kwargs[field], self.settings[field])
+        self.assertEqual(self.llm.call_args.kwargs["max_tokens"], 0)
+        self.assertIsNone(self.llm.call_args.kwargs["temperature"])
+        for field in ("top_p", "presence_penalty", "frequency_penalty", "response_format"):
+            self.assertNotIn(field, self.llm.call_args.kwargs)
+
 
     def test_global_secret_fallbacks_are_used_when_profile_reference_is_unset(self):
         for auth in (None, "", "TEAM_SECRET"):
@@ -211,11 +214,13 @@ class LiteLLMTests(unittest.TestCase):
                     self.assertEqual(function["name"], "lookup")
                     self.assertEqual(function["parameters"]["required"], ["country"])
                 self.assertEqual(body["model"], alias)
-                for field in ("temperature", "top_p", "max_tokens", "presence_penalty", "frequency_penalty", "response_format"):
-                    if self.settings.get(field) is None:
-                        self.assertNotIn(field, body)
-                    else:
-                        self.assertEqual(body[field], self.settings[field])
+                for field in ("temperature", "top_p", "presence_penalty", "frequency_penalty", "response_format"):
+                    self.assertNotIn(field, body)
+                if self.settings.get("max_tokens") is None:
+                    self.assertNotIn("max_tokens", body)
+                else:
+                    self.assertEqual(body["max_tokens"], self.settings["max_tokens"])
+
 
 
 if __name__ == "__main__":

@@ -200,8 +200,6 @@ AGENT_LLM_SETTINGS: Dict[str, Dict[str, Any]] = {
         "config_name": "OpenAI-Provider-Demo",
         "auth": "OpenAI_Provider_Demo_SECRET",
         "litellm_api_base": "https://ai-gateway.devtools.ibdp.calibo.com",
-        "temperature": 0.1,
-        "top_p": 0.9,
         "max_tokens": 4000,
     },
     "reporting_analyst": {
@@ -210,8 +208,6 @@ AGENT_LLM_SETTINGS: Dict[str, Dict[str, Any]] = {
         "config_name": "OpenAI-Provider-Demo",
         "auth": "OpenAI_Provider_Demo_SECRET",
         "litellm_api_base": "https://ai-gateway.devtools.ibdp.calibo.com",
-        "temperature": 0.2,
-        "top_p": 0.9,
         "max_tokens": 4000,
     },
 }
@@ -222,24 +218,15 @@ than the upstream model ID. Set `auth` by replacing hyphens in the gateway
 configuration name with underscores and appending `_SECRET`, preserving case.
 Standalone execution reads this reference as configured; it does not derive it
 from `config_name` at runtime. Agents may share a gateway configuration, as above,
-or each use their own model, endpoint, auth reference, and generation parameters.
+or each use their own model, endpoint, auth reference, and output limit.
 
-LiteLLM generation parameters map as follows:
-
-| Model profile field | `AGENT_LLM_SETTINGS` key |
-| --- | --- |
-| `temperature` | `temperature` |
-| `topP` | `top_p` |
-| `maxOutputTokens` | `max_tokens` |
-| `presencePenalty` | `presence_penalty` |
-| `frequencyPenalty` | `frequency_penalty` |
-| `responseFormat` | `response_format` |
-
-Missing parameters or Python `None` values remain unspecified in gateway requests;
-LiteLLM agents do not use `DEFAULT_*` environment variables or application generation
-defaults. Numeric zero is preserved. Use an OpenAI-compatible dictionary for
-`response_format`, such as `{"type": "json_object"}` or a supported JSON-schema format.
-The gateway model must support the parameters explicitly configured for it.
+Only `generationDefaults.maxOutputTokens` may override the LiteLLM gateway
+profile; map it to `max_tokens` in `AGENT_LLM_SETTINGS`. Missing or `None`
+leaves the output limit unspecified; numeric zero is preserved.
+Temperature, top-p, penalties and response format are managed by the gateway.
+Do not configure them in LiteLLM agent settings. The factory suppresses the
+client temperature default and does not forward these settings.
+LiteLLM agents do not use `DEFAULT_*` generation environment variables.
 
 When `TRACING_BACKEND=LANGSMITH`, the LLM factory instruments each agent's actual
 provider SDK. LiteLLM uses OpenAI-client instrumentation regardless of the upstream

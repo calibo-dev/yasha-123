@@ -25,9 +25,6 @@ def build_llm(
     temperature: float | None,
     top_p: float | None,
     max_tokens: int | None,
-    presence_penalty: float | None = None,
-    frequency_penalty: float | None = None,
-    response_format: dict | None = None,
 ) -> LLM:
     """
     Factory function to build a CrewAI LLM instance.
@@ -39,8 +36,8 @@ def build_llm(
     - model_name is configured per agent in AGENT_LLM_SETTINGS.
     - api_base and auth are supplied per agent through AGENT_LLM_SETTINGS.
       For LiteLLM, auth is the name of the environment variable containing secret name and api_base is the base URL.
-    - LiteLLM generation settings come only from the agent configuration;
-      missing or null parameters remain unspecified in the gateway request.
+    - LiteLLM allows only the per-agent max_tokens override; other generation
+      settings are managed by the gateway profile.
     - For Azure OpenAI: model_name should typically be the AZURE DEPLOYMENT NAME.
     """
 
@@ -241,12 +238,9 @@ def build_llm(
             custom_openai=True,
             api_key=api_key,
             api_base=api_base,
-            temperature=temperature,
-            top_p=top_p,
+            # Suppress the client default; the gateway owns sampling settings.
+            temperature=None,
             max_tokens=max_tokens,
-            presence_penalty=presence_penalty,
-            frequency_penalty=frequency_penalty,
-            response_format=response_format,
         )
 
     # Default: Ollama configuration (no API key required).
@@ -356,15 +350,12 @@ class LatestAiDevelopment():
         provider = cfg.get("provider") or self.provider
 
         if provider.upper() == "LITELLM":
-            # None is intentional: CrewAI omits these parameters from the wire.
-            # Do not substitute environment variables or application defaults.
+            # Only the output limit is configurable here; the gateway owns
+            # temperature, top-p, penalties and response format.
             return build_llm(
                 provider=provider, api_base=api_base, auth=auth, model_name=model_name,
-                temperature=cfg.get("temperature"), top_p=cfg.get("top_p"),
+                temperature=None, top_p=None,
                 max_tokens=cfg.get("max_tokens"),
-                presence_penalty=cfg.get("presence_penalty"),
-                frequency_penalty=cfg.get("frequency_penalty"),
-                response_format=cfg.get("response_format"),
             )
 
         temperature = self._get_generation_param(
