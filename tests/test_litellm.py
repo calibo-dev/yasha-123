@@ -35,13 +35,13 @@ class LiteLLMTests(unittest.TestCase):
                              auth="TEAM_SECRET", temperature=0.2, top_p=0.8, max_tokens=512)
         self.resolver.AGENT_LLM_SETTINGS = {"analyst": self.settings}
 
-    def test_gateway_uses_environment_provider_exact_alias_and_output_limit(self):
+    def test_gateway_uses_only_model_endpoint_and_key(self):
         with patch.dict(os.environ, {"TEAM_SECRET": "team/key"}, clear=True):
             self.resolver._llm_for_agent("analyst")
         self.secrets.get_secret.assert_called_once_with("team/key")
         self.llm.assert_called_once_with(
             model="anthropic/team-profile", api_key="test-key",
-            api_base="https://gateway.example/v1", temperature=None, max_tokens=512)
+            api_base="https://gateway.example/v1")
         self.namespace["instrument_llm_provider"].assert_called_once_with("LITELLM")
 
     def test_missing_and_null_generation_parameters_ignore_environment_defaults(self):
@@ -54,17 +54,17 @@ class LiteLLMTests(unittest.TestCase):
                 with patch.dict(os.environ, {"TEAM_SECRET": "team/key", "DEFAULT_TEMPERATURE": "0.99",
                                              "DEFAULT_TOP_P": "0.99", "DEFAULT_MAX_TOKENS": "37"}, clear=True):
                     self.resolver._llm_for_agent("analyst")
-                self.assertIsNone(self.llm.call_args.kwargs["temperature"])
-                self.assertIsNone(self.llm.call_args.kwargs["max_tokens"])
+                self.assertNotIn("temperature", self.llm.call_args.kwargs)
+                self.assertNotIn("max_tokens", self.llm.call_args.kwargs)
                 self.assertNotIn("top_p", self.llm.call_args.kwargs)
 
-    def test_only_output_limit_overrides_gateway_profile(self):
+    def test_generation_overrides_are_not_forwarded(self):
         self.settings.update(temperature=0, top_p=0, presence_penalty=0, frequency_penalty=0.2,
                              response_format={"type": "json_object"}, max_tokens=0)
         with patch.dict(os.environ, {"TEAM_SECRET": "team/key"}, clear=True):
             self.resolver._llm_for_agent("analyst")
-        self.assertEqual(self.llm.call_args.kwargs["max_tokens"], 0)
-        self.assertIsNone(self.llm.call_args.kwargs["temperature"])
+        self.assertNotIn("max_tokens", self.llm.call_args.kwargs)
+        self.assertNotIn("temperature", self.llm.call_args.kwargs)
         for field in ("top_p", "presence_penalty", "frequency_penalty", "response_format"):
             self.assertNotIn(field, self.llm.call_args.kwargs)
 
@@ -218,10 +218,7 @@ class LiteLLMTests(unittest.TestCase):
                 self.assertEqual(body["model"], alias)
                 for field in ("temperature", "top_p", "presence_penalty", "frequency_penalty", "response_format"):
                     self.assertNotIn(field, body)
-                if self.settings.get("max_tokens") is None:
-                    self.assertNotIn("max_tokens", body)
-                else:
-                    self.assertEqual(body["max_tokens"], self.settings["max_tokens"])
+                self.assertNotIn("max_tokens", body)
 
 
 

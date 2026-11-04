@@ -14,7 +14,7 @@ The agent system is built on CrewAI 1.10.1 and uses:
   - `PROVIDER=MICROSOFTFOUNDRYAI`: Uses Microsoft Foundry AI models (requires API key secret retrieval)
   - `PROVIDER=GEMINIAI`: Uses Gemini models (requires API key secret retrieval)
   - `PROVIDER=BEDROCKAI`: Uses Amazon Bedrock models (requires API key secret retrieval)
-  - `PROVIDER=LITELLM`: Uses LiteLLM proxy models configured in `AGENT_LLM_SETTINGS`; no fallback model is used. Users must set `PROVIDER=LITELLM`; `litellm_api_base` selects the gateway endpoint. Pass the configured model directly as `model=model_name`, without adding a provider prefix. Preserve the gateway endpoint, credentials and output-limit handling in `build_llm()`.
+  - `PROVIDER=LITELLM`: Uses LiteLLM proxy models configured in `AGENT_LLM_SETTINGS`; no fallback model is used. Users must set `PROVIDER=LITELLM`; `litellm_api_base` selects the gateway endpoint. Pass the configured model directly as `model=model_name`, without adding a provider prefix. Pass only model, api_base and api_key to LLM in the LiteLLM branch of `build_llm()`.
   - `PROVIDER=OLLAMA` (default): Uses Ollama with llama3.2 model
 - **Process Type**: Sequential
 - **Generated model settings**: Replace each starter agent's model with its
@@ -151,7 +151,7 @@ run_with_trigger '<json_payload>'
 - `GEMINIAI_API_KEY_SECRET`: Backward-compatible fallback secret name for Gemini when `API_KEY_SECRET` is not set
 - `BEDROCK_AI_API_KEY_SECRET`: Backward-compatible fallback secret name for Amazon Bedrock when `API_KEY_SECRET` is not set
 - `auth` in `AGENT_LLM_SETTINGS`: LiteLLM environment-variable reference, derived by the coding payload converter from `aiGatewayConfigurationDetails.name` by replacing hyphens with underscores and appending `_SECRET`, preserving capitalization (for example, `OpenAI_Provider_Demo_SECRET`). Its environment value is the secret-store secret name. Prefer each agent's reference; if unset, preserve `auth_secret_name or os.getenv("API_KEY_SECRET", os.getenv("LITELLM_API_KEY_SECRET"))`. Failed secret lookups must raise rather than retry another credential.
-- LiteLLM generation settings: Only generationDefaults.maxOutputTokens may override the gateway profile; map it to max_tokens. Omit temperature, top_p, presence_penalty, frequency_penalty and response_format from LiteLLM agent settings. Missing/null max_tokens remains unspecified; preserve numeric zero. Do not use DEFAULT_* generation values for LiteLLM.
+- LiteLLM generation settings are gateway-managed. Do not forward max_tokens or sampling, penalty or response-format overrides. Profile maxOutputTokens describes model capacity. Do not use DEFAULT_* generation values for LiteLLM.
 - `OLLAMA_BASE_URL`: Base URL for Ollama API (used when PROVIDER=OLLAMA)
 - `TRACING_BACKEND`: Tracing backend selector (`LANGSMITH`, `CREWAI`, or `NONE`). When unset or blank, the app falls back to `CREWAI`.
 - `LANGSMITH_ENDPOINT`: LangSmith API endpoint (for example `https://api.smith.langchain.com`)
@@ -263,6 +263,6 @@ These files are managed by the DevOps team and any changes could break the CI/CD
 
 - The system uses a sequential process by default
 - Hierarchical process is available as an alternative
-- All agents use the environment-selected `PROVIDER`. Each agent may configure its model, gateway endpoint, auth reference, and output limit through `AGENT_LLM_SETTINGS`.
+- All agents use the environment-selected `PROVIDER`. Each agent may configure its model, gateway endpoint, and auth reference through `AGENT_LLM_SETTINGS`.
 - Knowledge sources can be added to enhance agent capabilities
 - The system supports training, testing, and replay functionality for iterative improvement

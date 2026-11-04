@@ -200,14 +200,12 @@ AGENT_LLM_SETTINGS: Dict[str, Dict[str, Any]] = {
         "config_name": "OpenAI-Provider-Demo",
         "auth": "OpenAI_Provider_Demo_SECRET",
         "litellm_api_base": "https://ai-gateway.devtools.ibdp.calibo.com",
-        "max_tokens": 4000,
     },
     "reporting_analyst": {
         "model": "OpenAI-LLM-model-profile",
         "config_name": "OpenAI-Provider-Demo",
         "auth": "OpenAI_Provider_Demo_SECRET",
         "litellm_api_base": "https://ai-gateway.devtools.ibdp.calibo.com",
-        "max_tokens": 4000,
     },
 }
 ```
@@ -217,14 +215,12 @@ than the upstream model ID. Set `auth` by replacing hyphens in the gateway
 configuration name with underscores and appending `_SECRET`, preserving case.
 Standalone execution reads this reference as configured; it does not derive it
 from `config_name` at runtime. Agents may share a gateway configuration, as above,
-or each use their own model, endpoint, auth reference, and output limit.
+or each use their own model, endpoint, and auth reference.
 
-Only `generationDefaults.maxOutputTokens` may override the LiteLLM gateway
-profile; map it to `max_tokens` in `AGENT_LLM_SETTINGS`. Missing or `None`
-leaves the output limit unspecified; numeric zero is preserved.
-Temperature, top-p, penalties and response format are managed by the gateway.
-Do not configure them in LiteLLM agent settings. The factory suppresses the
-client temperature default and does not forward these settings.
+LiteLLM generation settings, including output limits, are managed by the gateway.
+Profile `maxOutputTokens` describes model capacity and is not a runtime override.
+Do not configure generation parameters in LiteLLM agent settings. The factory
+passes only `model`, `api_base`, and `api_key` to CrewAI's LLM constructor.
 LiteLLM agents do not use `DEFAULT_*` generation environment variables.
 
 When `TRACING_BACKEND=LANGSMITH`, the LLM factory instruments the SDK selected

@@ -30,15 +30,20 @@ def build_llm(
     Factory function to build a CrewAI LLM instance.
 
     IMPORTANT FOR AI / FUTURE EDITS:
-    - PROVIDER is selected globally through the environment
-      (OPENAI / ANTHROPICAI /  AZUREAI / MICROSOFTFOUNDRYAI / GEMINIAI / BEDROCKAI / LITELLM / OLLAMA).
-    - CLOUD_PROVIDER controls where secrets are loaded from (AWS / AZURE).
-    - model_name is configured per agent in AGENT_LLM_SETTINGS.
-    - api_base and auth are supplied per agent through AGENT_LLM_SETTINGS.
-      For LiteLLM, auth is the name of the environment variable containing secret name and api_base is the base URL.
-    - LiteLLM allows only the per-agent max_tokens override; other generation
-      settings are managed by the gateway profile.
-    - For Azure OpenAI: model_name should typically be the AZURE DEPLOYMENT NAME.
+    - PROVIDER selects the provider globally through the environment.
+    - CLOUD_PROVIDER selects the secret backend (AWS / AZURE).
+    - Each agent's model_name comes from AGENT_LLM_SETTINGS.
+    - Generation parameters use agent settings, then DEFAULT_* environment
+      variables, then built-in defaults, subject to provider support.
+    - Each provider branch handles its endpoint, credentials and parameter mapping.
+
+    Provider-specific exceptions:
+    - LiteLLM uses the exact gateway model alias and the per-agent api_base/auth.
+      auth names an environment variable containing the secret-store secret name;
+      api_base is the gateway URL. Pass only model, api_base and api_key to LLM.
+      Generation settings, including output limits, are gateway-managed; ignore
+      agent generation overrides and DEFAULT_* environment values for LiteLLM.
+    - For Azure OpenAI, model_name is the Azure deployment name.
     """
 
     provider = (provider or "OLLAMA").upper()
@@ -237,9 +242,6 @@ def build_llm(
             model=model_name,
             api_key=api_key,
             api_base=api_base,
-            # Suppress the client default; the gateway owns sampling settings.
-            temperature=None,
-            max_tokens=max_tokens,
         )
 
     # Default: Ollama configuration (no API key required).
@@ -281,8 +283,8 @@ class LatestAiDevelopment():
     # IMPORTANT FOR AI / FUTURE EDITS:
     # - PROVIDER is selected globally through the environment.
     # - Models are configured per agent in AGENT_LLM_SETTINGS below.
-    # - Generation params are HARD-CODED PER AGENT in this file:
-    #     temperature/top_p/max_tokens
+    # - Generation parameters use agent settings, then DEFAULT_* env values,
+    #   then built-in defaults. LiteLLM ignores these; the gateway manages them.
 
     provider = os.getenv("PROVIDER", "OLLAMA").upper()
     
@@ -347,12 +349,11 @@ class LatestAiDevelopment():
         provider = self.provider
 
         if provider.upper() == "LITELLM":
-            # Only the output limit is configurable here; the gateway owns
-            # temperature, top-p, penalties and response format.
+            # The gateway owns all generation settings, including output limits.
             return build_llm(
                 provider=provider, api_base=api_base, auth=auth, model_name=model_name,
                 temperature=None, top_p=None,
-                max_tokens=cfg.get("max_tokens"),
+                max_tokens=None,
             )
 
         temperature = self._get_generation_param(
