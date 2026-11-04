@@ -49,9 +49,9 @@ async def lifespan(_: FastAPI):
         logger.info(
             "Agent configured | agent=%s | provider=%s | model=%s | provider_source=%s",
             agent_name,
-            (settings.get("provider") or LatestAiDevelopment.provider).upper(),
+            LatestAiDevelopment.provider,
             settings.get("model"),
-            "agent_settings" if settings.get("provider") else "environment_default",
+            "environment",
         )
     yield
 

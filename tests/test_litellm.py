@@ -29,18 +29,18 @@ class LiteLLMTests(unittest.TestCase):
         resolver = type("Resolver", (), {name: namespace[name] for name in
                         ("_llm_for_agent", "_get_generation_param")})
         self.resolver = resolver()
-        self.resolver.provider = "OLLAMA"
-        self.settings = dict(provider="LiteLLM", model="anthropic/team-profile",
+        self.resolver.provider = "LITELLM"
+        self.settings = dict(model="anthropic/team-profile",
                              litellm_api_base="https://gateway.example/v1",
                              auth="TEAM_SECRET", temperature=0.2, top_p=0.8, max_tokens=512)
         self.resolver.AGENT_LLM_SETTINGS = {"analyst": self.settings}
 
-    def test_gateway_uses_agent_provider_exact_alias_and_generation_parameters(self):
+    def test_gateway_uses_environment_provider_exact_alias_and_output_limit(self):
         with patch.dict(os.environ, {"TEAM_SECRET": "team/key"}, clear=True):
             self.resolver._llm_for_agent("analyst")
         self.secrets.get_secret.assert_called_once_with("team/key")
         self.llm.assert_called_once_with(
-            model="anthropic/team-profile", custom_openai=True, api_key="test-key",
+            model="anthropic/team-profile", api_key="test-key",
             api_base="https://gateway.example/v1", temperature=None, max_tokens=512)
         self.namespace["instrument_llm_provider"].assert_called_once_with("LITELLM")
 
@@ -121,24 +121,25 @@ class LiteLLMTests(unittest.TestCase):
             self.resolver._llm_for_agent("analyst")
         self.assertEqual(self.llm.call_args.kwargs["api_base"], "https://gateway.example/v1")
 
-    def test_non_gateway_agent_retains_global_provider_default(self):
+    def test_non_gateway_agent_uses_global_provider(self):
+        self.resolver.provider = "OLLAMA"
         self.resolver.AGENT_LLM_SETTINGS["local"] = dict(model="ollama/llama3.2")
         with patch.dict(os.environ, {}, clear=True):
             self.resolver._llm_for_agent("local")
         self.assertNotIn("custom_openai", self.llm.call_args.kwargs)
         self.secrets.get_secret.assert_not_called()
 
-    def test_starter_agents_explicitly_select_openai(self):
+    def test_starter_agents_use_openai_when_selected_in_environment(self):
         source = Path(__file__).parents[1] / "src/latest_ai_development/crew.py"
         tree = ast.parse(source.read_text())
         crew = next(n for n in tree.body if isinstance(n, ast.ClassDef))
         settings = next(n for n in crew.body if isinstance(n, ast.AnnAssign)
                         and isinstance(n.target, ast.Name) and n.target.id == "AGENT_LLM_SETTINGS")
         self.resolver.AGENT_LLM_SETTINGS = ast.literal_eval(settings.value)
-        with patch.dict(os.environ, {"PROVIDER": "LITELLM", "API_KEY_SECRET": "openai/key"}, clear=True):
+        with patch.dict(os.environ, {"PROVIDER": "OPENAI", "API_KEY_SECRET": "openai/key"}, clear=True):
             self.resolver.provider = os.environ["PROVIDER"]
             for agent, cfg in self.resolver.AGENT_LLM_SETTINGS.items():
-                self.assertEqual(cfg["provider"], "OPENAI")
+                self.assertNotIn("provider", cfg)
                 self.resolver._llm_for_agent(agent)
                 self.assertEqual(self.llm.call_args.kwargs["api_key"], "test-key")
                 self.assertNotIn("custom_openai", self.llm.call_args.kwargs)
@@ -146,14 +147,15 @@ class LiteLLMTests(unittest.TestCase):
         self.assertEqual([call.args[0] for call in self.secrets.get_secret.call_args_list],
                          ["openai/key", "openai/key"])
 
-    def test_litellm_agent_overrides_openai_environment_default(self):
-        with patch.dict(os.environ, {"PROVIDER": "OPENAI", "TEAM_SECRET": "team/key"}, clear=True):
+    def test_environment_provider_wins_over_legacy_agent_setting(self):
+        self.settings["provider"] = "LiteLLM"
+        with patch.dict(os.environ, {"PROVIDER": "OPENAI", "API_KEY_SECRET": "openai/key"}, clear=True):
             self.resolver.provider = os.environ["PROVIDER"]
             self.resolver._llm_for_agent("analyst")
-        self.assertTrue(self.llm.call_args.kwargs["custom_openai"])
+        self.assertNotIn("custom_openai", self.llm.call_args.kwargs)
         self.assertEqual(self.llm.call_args.kwargs["model"], self.settings["model"])
-        self.assertEqual(self.llm.call_args.kwargs["api_base"], self.settings["litellm_api_base"])
-        self.secrets.get_secret.assert_called_once_with("team/key")
+        self.secrets.get_secret.assert_called_once_with("openai/key")
+        self.namespace["instrument_llm_provider"].assert_called_once_with("OPENAI")
 
 
     @unittest.skipUnless(importlib.util.find_spec("crewai"), "CrewAI is not installed")
@@ -163,7 +165,7 @@ class LiteLLMTests(unittest.TestCase):
         from openai import OpenAI
 
         self.namespace["LLM"] = LLM
-        cases = [("team-profile", False, {}), ("anthropic/team-profile", False, {}),
+        cases = [("team-profile", False, {}), ("OpenAI-Test-Model-9", False, {}),
                  ("team-profile", True, {}),
                  ("team-profile", False, dict(temperature=None, top_p=None, max_tokens=None)),
                  ("team-profile", False, dict(temperature=0, top_p=0, presence_penalty=0,
@@ -195,7 +197,7 @@ class LiteLLMTests(unittest.TestCase):
                     llm = self.resolver._llm_for_agent("analyst")
                     self.assertEqual(llm.model, alias)
                     self.assertEqual(llm.api_base, self.settings["litellm_api_base"])
-                    self.assertTrue(llm.custom_openai)
+                    self.assertFalse(llm.custom_openai)
                     with httpx.Client(transport=httpx.MockTransport(respond)) as client:
                         llm._client = OpenAI(api_key="test-key", base_url=self.settings["litellm_api_base"], http_client=client)
                         tools = [dict(type="function", function=dict(name="lookup", description="Look up a country code",

@@ -177,8 +177,9 @@ PYTHONPATH=src uv run python -m latest_ai_development.main
 - `GEMINIAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
 - For LiteLLM, the coding payload converter derives each agent's `auth` from `model.primary.aiGatewayConfigurationDetails.name`: replace hyphens with underscores and append `_SECRET`, preserving capitalization. For example, `OpenAI-Provider-Demo` becomes `OpenAI_Provider_Demo_SECRET`. Set that environment variable to the AWS Secrets Manager or Azure Key Vault secret name that stores the API key.
 - LiteLLM prefers the per-agent `auth` environment variable. If its value is missing or empty, it uses `API_KEY_SECRET`, defaulting to `LITELLM_API_KEY_SECRET` when `API_KEY_SECRET` is absent. A missing secret reference or failed/empty secret lookup fails explicitly; lookup failures do not trigger another credential attempt.
-- Generated agents select their provider from `AGENT_LLM_SETTINGS`, with `PROVIDER` as the default. LiteLLM entries use the exact gateway profile name as `model` and `litellm_api_base` as the gateway URL (`api_base` is retained for older configurations). The factory uses CrewAI's `custom_openai=True` route. LiteLLM entries must not configure a model fallback.
-- Starter agents explicitly use `provider="OPENAI"` and `model="gpt-4.1-mini"`. During generation, replace both values in the existing class settings with the normalized design profile's provider and model. Per-agent `provider` overrides the global `PROVIDER`; the environment is a fallback only when an agent's provider is absent or empty.
+- Users select the provider for the entire crew using the `PROVIDER` environment variable. Do not include `provider` in `AGENT_LLM_SETTINGS`.
+- For LiteLLM, set `PROVIDER=LITELLM`. Agent settings contain the exact gateway profile name as `model`, the gateway URL as `litellm_api_base` (`api_base` remains supported), and the secret reference as `auth`. CrewAI selects its client using its default model-name routing. Model fallback is not supported.
+- Starter agents use `model="gpt-4.1-mini"`. Set `PROVIDER=OPENAI` to run those models directly; generated model values come from the normalized design profile.
 - For the Ollama provider, set `OLLAMA_BASE_URL` to the Ollama API base URL.
 - When using AWS Secrets Manager, configure `AWS_REGION` and standard AWS credentials for `boto3`.
 - When using Azure, configure `AZURE_KEY_VAULT_URL` and an Azure identity supported by `DefaultAzureCredential`.
@@ -195,7 +196,6 @@ Replace both starter agent entries with your gateway configuration, for example:
 ```python
 AGENT_LLM_SETTINGS: Dict[str, Dict[str, Any]] = {
     "researcher": {
-        "provider": "LiteLLM",
         "model": "OpenAI-LLM-model-profile",
         "config_name": "OpenAI-Provider-Demo",
         "auth": "OpenAI_Provider_Demo_SECRET",
@@ -203,7 +203,6 @@ AGENT_LLM_SETTINGS: Dict[str, Dict[str, Any]] = {
         "max_tokens": 4000,
     },
     "reporting_analyst": {
-        "provider": "LiteLLM",
         "model": "OpenAI-LLM-model-profile",
         "config_name": "OpenAI-Provider-Demo",
         "auth": "OpenAI_Provider_Demo_SECRET",
@@ -228,10 +227,9 @@ Do not configure them in LiteLLM agent settings. The factory suppresses the
 client temperature default and does not forward these settings.
 LiteLLM agents do not use `DEFAULT_*` generation environment variables.
 
-When `TRACING_BACKEND=LANGSMITH`, the LLM factory instruments each agent's actual
-provider SDK. LiteLLM uses OpenAI-client instrumentation regardless of the upstream
-model provider or global `PROVIDER`; mixed-provider crews instrument each used SDK
-once. LangSmith tracing must be initialized before constructing the crew, as it is
+When `TRACING_BACKEND=LANGSMITH`, the LLM factory instruments the SDK selected
+by the global `PROVIDER` environment variable. LiteLLM uses OpenAI-client
+instrumentation regardless of the upstream gateway model provider. LangSmith tracing must be initialized before constructing the crew, as it is
 in the template's server and CLI entry points.
 
 Create a local `.env` file in the repository root with your runtime configuration.

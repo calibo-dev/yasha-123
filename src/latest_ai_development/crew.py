@@ -30,7 +30,7 @@ def build_llm(
     Factory function to build a CrewAI LLM instance.
 
     IMPORTANT FOR AI / FUTURE EDITS:
-    - PROVIDER is the default when an agent has no provider setting
+    - PROVIDER is selected globally through the environment
       (OPENAI / ANTHROPICAI /  AZUREAI / MICROSOFTFOUNDRYAI / GEMINIAI / BEDROCKAI / LITELLM / OLLAMA).
     - CLOUD_PROVIDER controls where secrets are loaded from (AWS / AZURE).
     - model_name is configured per agent in AGENT_LLM_SETTINGS.
@@ -233,9 +233,8 @@ def build_llm(
                 "PROVIDER is set to LITELLM but api_base was not supplied.")
 
         return LLM(
-            # Use the gateway's OpenAI-compatible API for any upstream provider.
+            # Pass the gateway configuration through CrewAI's default model routing.
             model=model_name,
-            custom_openai=True,
             api_key=api_key,
             api_base=api_base,
             # Suppress the client default; the gateway owns sampling settings.
@@ -280,33 +279,31 @@ class LatestAiDevelopment():
     # - PROVIDER=OLLAMA  -> Ollama (default)
     #
     # IMPORTANT FOR AI / FUTURE EDITS:
-    # - PROVIDER is the default; generated settings may select it per agent.
+    # - PROVIDER is selected globally through the environment.
     # - Models are configured per agent in AGENT_LLM_SETTINGS below.
     # - Generation params are HARD-CODED PER AGENT in this file:
     #     temperature/top_p/max_tokens
 
     provider = os.getenv("PROVIDER", "OLLAMA").upper()
     
-    # Standalone LiteLLM: configure both starter agents here with provider="LiteLLM",
-    # model=<exact gateway profile name>, litellm_api_base=<gateway URL>, and auth.
+    # Standalone LiteLLM: set PROVIDER=LITELLM in the environment and configure
+    # both agents with model=<gateway profile>, litellm_api_base=<URL>, and auth.
     # For config_name="OpenAI-Provider-Demo", auth="OpenAI_Provider_Demo_SECRET";
     # that environment variable must contain the secret-store secret name, not a key.
     # PROVIDER=LITELLM alone is insufficient. See the standalone setup in readme.md.
     # Generated model profiles replace this class attribute in place. Each @agent
     # below reads it through self._llm_for_agent(); do not add a separate settings
     # block or another crew class for LiteLLM.
-    # Replace the starter provider and model with the normalized design profile's
-    # values; a per-agent provider takes precedence over the global PROVIDER.
+    # Replace starter models with normalized design profile values.
+    # Users select PROVIDER in the environment; do not put it in agent settings.
     AGENT_LLM_SETTINGS: Dict[str, Dict[str, Any]] = {
         "researcher": {
-            "provider": "OPENAI",
             "model": "gpt-4.1-mini",
             "temperature": 0.1,
             "top_p": 0.3,
             "max_tokens": 4000,
         },
         "reporting_analyst": {
-            "provider": "OPENAI",
             "model": "gpt-4.1-mini",
             "temperature": 0.2,
             "top_p": 0.8,
@@ -347,7 +344,7 @@ class LatestAiDevelopment():
         model_name = cfg.get("model")
         api_base = cfg.get("litellm_api_base") or cfg.get("api_base")
         auth = cfg.get("auth")
-        provider = cfg.get("provider") or self.provider
+        provider = self.provider
 
         if provider.upper() == "LITELLM":
             # Only the output limit is configurable here; the gateway owns

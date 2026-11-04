@@ -14,13 +14,13 @@ The agent system is built on CrewAI 1.10.1 and uses:
   - `PROVIDER=MICROSOFTFOUNDRYAI`: Uses Microsoft Foundry AI models (requires API key secret retrieval)
   - `PROVIDER=GEMINIAI`: Uses Gemini models (requires API key secret retrieval)
   - `PROVIDER=BEDROCKAI`: Uses Amazon Bedrock models (requires API key secret retrieval)
-  - `PROVIDER=LITELLM`: Uses LiteLLM proxy models configured in `AGENT_LLM_SETTINGS`; no fallback model is used. Per-agent `provider` overrides this default; `litellm_api_base` selects the gateway endpoint. Pass the configured model directly as `model=model_name`, without adding a provider prefix. Preserve `custom_openai=True` and the generation parameters in `build_llm()`.
+  - `PROVIDER=LITELLM`: Uses LiteLLM proxy models configured in `AGENT_LLM_SETTINGS`; no fallback model is used. Users must set `PROVIDER=LITELLM`; `litellm_api_base` selects the gateway endpoint. Pass the configured model directly as `model=model_name`, without adding a provider prefix. Preserve the gateway endpoint, credentials and output-limit handling in `build_llm()`.
   - `PROVIDER=OLLAMA` (default): Uses Ollama with llama3.2 model
 - **Process Type**: Sequential
-- **Generated model settings**: Replace each starter agent's explicit `OPENAI`
-  provider and model with its normalized design model profile in the existing
-  class-level `AGENT_LLM_SETTINGS`. Per-agent provider takes precedence over
-  global `PROVIDER`; do not add a second class or unused module-level settings.
+- **Generated model settings**: Replace each starter agent's model with its
+  normalized design model profile in the existing class-level `AGENT_LLM_SETTINGS`.
+  Do not include provider in that dictionary. Users configure `PROVIDER` in the
+  environment for the whole crew; do not add a second crew class.
 - **Framework**: CrewAI with FastAPI integration
 - **Python Version**: 3.10 - 3.13
 
@@ -171,7 +171,7 @@ run_with_trigger '<json_payload>'
 
 ### LangSmith Tracing
 - Tracing initialization happens in `src/latest_ai_development/main.py` during application startup.
-- When `TRACING_BACKEND=LANGSMITH`, the app configures LangSmith; the LLM factory instruments each agent's selected SDK through OpenTelemetry. LiteLLM uses OpenAI-client instrumentation even when the global `PROVIDER` differs. Preserve `instrument_llm_provider(provider)` when editing the factory.
+- When `TRACING_BACKEND=LANGSMITH`, the app configures LangSmith; the LLM factory instruments the SDK selected by the `PROVIDER` environment variable. LiteLLM uses OpenAI-client instrumentation. Preserve `instrument_llm_provider(provider)` when editing the factory.
 - When LangSmith tracing is active, `main.py` disables CrewAI anonymous telemetry for that process to avoid overlapping telemetry initialization.
 - Use `LANGSMITH_API_KEY_SECRET` when the LangSmith API key is stored in AWS Secrets Manager or Azure Key Vault.
 - Use `LANGSMITH_API_KEY` only when supplying the LangSmith API key value directly as an environment variable.
@@ -263,6 +263,6 @@ These files are managed by the DevOps team and any changes could break the CI/CD
 
 - The system uses a sequential process by default
 - Hierarchical process is available as an alternative
-- Agents may select their own provider, model, gateway endpoint, auth environment variable, and generation parameters through `AGENT_LLM_SETTINGS`.
+- All agents use the environment-selected `PROVIDER`. Each agent may configure its model, gateway endpoint, auth reference, and output limit through `AGENT_LLM_SETTINGS`.
 - Knowledge sources can be added to enhance agent capabilities
 - The system supports training, testing, and replay functionality for iterative improvement
