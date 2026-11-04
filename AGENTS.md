@@ -14,9 +14,13 @@ The agent system is built on CrewAI 1.10.1 and uses:
   - `PROVIDER=MICROSOFTFOUNDRYAI`: Uses Microsoft Foundry AI models (requires API key secret retrieval)
   - `PROVIDER=GEMINIAI`: Uses Gemini models (requires API key secret retrieval)
   - `PROVIDER=BEDROCKAI`: Uses Amazon Bedrock models (requires API key secret retrieval)
-  - `PROVIDER=LITELLM`: Uses LiteLLM proxy models configured in `AGENT_LLM_SETTINGS`; no fallback model is used
+  - `PROVIDER=LITELLM`: Uses LiteLLM proxy models configured in `AGENT_LLM_SETTINGS`; no fallback model is used. Users must set `PROVIDER=LITELLM`; `litellm_api_base` selects the gateway endpoint. Pass the configured model directly as `model=model_name`, without adding a provider prefix. Pass only model, api_base and api_key to LLM in the LiteLLM branch of `build_llm()`.
   - `PROVIDER=OLLAMA` (default): Uses Ollama with llama3.2 model
 - **Process Type**: Sequential
+- **Generated model settings**: Replace each starter agent's model with its
+  normalized design model profile in the existing class-level `AGENT_LLM_SETTINGS`.
+  Do not include provider in that dictionary. Users configure `PROVIDER` in the
+  environment for the whole crew; do not add a second crew class.
 - **Framework**: CrewAI with FastAPI integration
 - **Workflow name**: Set `Crew(name=...)` explicitly. The standalone template uses
   `Research and Reporting Workflow`; generated applications must replace it with
@@ -161,8 +165,8 @@ run_with_trigger '<json_payload>'
 - `MICROSOFT_FOUNDRY_AI_ENDPOINT`: Microsoft Foundry AI operation endpoint
 - `GEMINIAI_API_KEY_SECRET`: Backward-compatible fallback secret name for Gemini when `API_KEY_SECRET` is not set
 - `BEDROCK_AI_API_KEY_SECRET`: Backward-compatible fallback secret name for Amazon Bedrock when `API_KEY_SECRET` is not set
-- `auth` in `AGENT_LLM_SETTINGS`: The name of an environment variable whose value is the LiteLLM secret-store secret name; each agent may reference a different variable (for example, `LITELLM_API_KEY_DEMO_SECRET`)
-- `LITELLM_API_KEY_SECRET`: LiteLLM secret-name fallback when the per-agent `auth` environment variable and `API_KEY_SECRET` are not set
+- `auth` in `AGENT_LLM_SETTINGS`: LiteLLM environment-variable reference, derived by the coding payload converter from `aiGatewayConfigurationDetails.name` by replacing hyphens with underscores and appending `_SECRET`, preserving capitalization (for example, `OpenAI_Provider_Demo_SECRET`). Its environment value is the secret-store secret name. Prefer each agent's reference; if unset, preserve `auth_secret_name or os.getenv("API_KEY_SECRET", os.getenv("LITELLM_API_KEY_SECRET"))`. Failed secret lookups must raise rather than retry another credential.
+- LiteLLM generation settings are gateway-managed. Do not forward max_tokens or sampling, penalty or response-format overrides. Profile maxOutputTokens describes model capacity. Do not use DEFAULT_* generation values for LiteLLM.
 - `OLLAMA_BASE_URL`: Base URL for Ollama API (used when PROVIDER=OLLAMA)
 - `TRACING_BACKEND`: Tracing backend selector (`LANGSMITH`, `CREWAI`, or `NONE`). When unset or blank, the app falls back to `CREWAI`.
 - `LANGSMITH_ENDPOINT`: LangSmith API endpoint (for example `https://api.smith.langchain.com`)
@@ -182,7 +186,7 @@ run_with_trigger '<json_payload>'
 
 ### LangSmith Tracing
 - Tracing initialization happens in `src/latest_ai_development/main.py` during application startup.
-- When `TRACING_BACKEND=LANGSMITH`, the app configures LangSmith and instruments OpenAI through OpenTelemetry.
+- When `TRACING_BACKEND=LANGSMITH`, the app configures LangSmith; the LLM factory instruments the SDK selected by the `PROVIDER` environment variable. LiteLLM uses OpenAI-client instrumentation. Preserve `instrument_llm_provider(provider)` when editing the factory.
 - When LangSmith tracing is active, `main.py` disables CrewAI anonymous telemetry for that process to avoid overlapping telemetry initialization.
 - Use `LANGSMITH_API_KEY_SECRET` when the LangSmith API key is stored in AWS Secrets Manager or Azure Key Vault.
 - Use `LANGSMITH_API_KEY` only when supplying the LangSmith API key value directly as an environment variable.
@@ -274,6 +278,6 @@ These files are managed by the DevOps team and any changes could break the CI/CD
 
 - The system uses a sequential process by default
 - Hierarchical process is available as an alternative
-- All agents share the same LLM configuration
+- All agents use the environment-selected `PROVIDER`. Each agent may configure its model, gateway endpoint, and auth reference through `AGENT_LLM_SETTINGS`.
 - Knowledge sources can be added to enhance agent capabilities
 - The system supports training, testing, and replay functionality for iterative improvement

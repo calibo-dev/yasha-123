@@ -43,6 +43,16 @@ CONTEXT_PATH = _normalize_context(os.getenv("CONTEXT"))
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     initialize_langsmith_tracing()
+    from latest_ai_development.crew import LatestAiDevelopment
+
+    for agent_name, settings in LatestAiDevelopment.AGENT_LLM_SETTINGS.items():
+        logger.info(
+            "Agent configured | agent=%s | provider=%s | model=%s | provider_source=%s",
+            agent_name,
+            LatestAiDevelopment.provider,
+            settings.get("model"),
+            "environment",
+        )
     yield
 
 

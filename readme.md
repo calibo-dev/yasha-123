@@ -175,11 +175,93 @@ PYTHONPATH=src uv run python -m latest_ai_development.main
 - For Microsoft Foundry AI, set `MICROSOFT_FOUNDRY_AI_ENDPOINT` to the Microsoft Foundry AI operation endpoint. Eg. https://<resource-name>resource.services.ai.azure.com/openai
 - For the Gemini provider, set `API_KEY_SECRET` to the secret name that stores the Gemini API key.
 - `GEMINIAI_API_KEY_SECRET` is supported only as a backward-compatible fallback when `API_KEY_SECRET` is not set.
-- For the LiteLLM provider, per-agent `auth` in `AGENT_LLM_SETTINGS` names an environment variable such as `LITELLM_API_KEY_DEMO_SECRET`. Set that environment variable to the AWS Secrets Manager or Azure Key Vault secret name that stores the LiteLLM API key. Different agents may reference different environment variables.
-- `API_KEY_SECRET` and `LITELLM_API_KEY_SECRET` remain fallbacks when the per-agent `auth` environment variable is absent or unset.
+- For LiteLLM, the coding payload converter derives each agent's `auth` from `model.primary.aiGatewayConfigurationDetails.name`: replace hyphens with underscores and append `_SECRET`, preserving capitalization. For example, `OpenAI-Provider-Demo` becomes `OpenAI_Provider_Demo_SECRET`. Set that environment variable to the AWS Secrets Manager or Azure Key Vault secret name that stores the API key.
+- LiteLLM prefers the per-agent `auth` environment variable. If its value is missing or empty, it uses `API_KEY_SECRET`, defaulting to `LITELLM_API_KEY_SECRET` when `API_KEY_SECRET` is absent. A missing secret reference or failed/empty secret lookup fails explicitly; lookup failures do not trigger another credential attempt.
+- Users select the provider for the entire crew using the `PROVIDER` environment variable. Do not include `provider` in `AGENT_LLM_SETTINGS`.
+- For LiteLLM, set `PROVIDER=LITELLM`. Agent settings contain the exact gateway profile name as `model`, the gateway URL as `litellm_api_base` (`api_base` remains supported), and the secret reference as `auth`. CrewAI selects its client using its default model-name routing. Model fallback is not supported.
+- Starter agents use `model="gpt-4.1-mini"`. Set `PROVIDER=OPENAI` to run those models directly; generated model values come from the normalized design profile.
 - For the Ollama provider, set `OLLAMA_BASE_URL` to the Ollama API base URL.
 - When using AWS Secrets Manager, configure `AWS_REGION` and standard AWS credentials for `boto3`.
 - When using Azure, configure `AZURE_KEY_VAULT_URL` and an Azure identity supported by `DefaultAzureCredential`.
+
+### Standalone CrewAI with LiteLLM
+
+The template can run directly without the agent orchestrator or a design payload.
+For standalone use, configure `AGENT_LLM_SETTINGS` yourself in
+`src/latest_ai_development/crew.py`. The starter settings do not include LiteLLM
+credentials or a gateway endpoint, so setting only `PROVIDER=LITELLM` is insufficient.
+
+Replace both starter agent entries with your gateway configuration, for example:
+
+```python
+AGENT_LLM_SETTINGS: Dict[str, Dict[str, Any]] = {
+    "researcher": {
+        "model": "OpenAI-LLM-model-profile",
+        "config_name": "OpenAI-Provider-Demo",
+        "auth": "OpenAI_Provider_Demo_SECRET",
+        "litellm_api_base": "https://ai-gateway.devtools.ibdp.calibo.com",
+    },
+    "reporting_analyst": {
+        "model": "OpenAI-LLM-model-profile",
+        "config_name": "OpenAI-Provider-Demo",
+        "auth": "OpenAI_Provider_Demo_SECRET",
+        "litellm_api_base": "https://ai-gateway.devtools.ibdp.calibo.com",
+    },
+}
+```
+
+Use the exact model profile name registered with the gateway as `model`, rather
+than the upstream model ID. Set `auth` by replacing hyphens in the gateway
+configuration name with underscores and appending `_SECRET`, preserving case.
+Standalone execution reads this reference as configured; it does not derive it
+from `config_name` at runtime. Agents may share a gateway configuration, as above,
+or each use their own model, endpoint, and auth reference.
+
+LiteLLM generation settings, including output limits, are managed by the gateway.
+Profile `maxOutputTokens` describes model capacity and is not a runtime override.
+Do not configure generation parameters in LiteLLM agent settings. The factory
+passes only `model`, `api_base`, and `api_key` to CrewAI's LLM constructor.
+LiteLLM agents do not use `DEFAULT_*` generation environment variables.
+
+When `TRACING_BACKEND=LANGSMITH`, the LLM factory instruments the SDK selected
+by the global `PROVIDER` environment variable. LiteLLM uses OpenAI-client
+instrumentation regardless of the upstream gateway model provider. LangSmith tracing must be initialized before constructing the crew, as it is
+in the template's server and CLI entry points.
+
+Create a local `.env` file in the repository root with your runtime configuration.
+For AWS Secrets Manager:
+
+```dotenv
+PROVIDER=LITELLM
+CLOUD_PROVIDER=AWS
+AWS_REGION=us-east-1
+OpenAI_Provider_Demo_SECRET=your-aws-secret-name
+CONTEXT=/testing
+PORT=8080
+```
+
+Configure AWS credentials with access to that secret. For Azure Key Vault, replace
+the AWS settings with `CLOUD_PROVIDER=AZURE` and
+`AZURE_KEY_VAULT_URL=https://your-vault.vault.azure.net/`, configure an Azure identity
+with secret access, and set `OpenAI_Provider_Demo_SECRET` to the Key Vault secret name.
+
+The credential flow is `auth` → environment variable value → secret-store lookup
+→ API key → gateway request. The environment variable holds the **secret name**,
+not the API key. If the per-agent environment value is missing or empty, the
+global secret-name fallback described above applies. Failed or empty secret
+lookups still fail explicitly. Keep `.env` out of version control.
+
+Start the server from the repository root:
+
+```bash
+uv sync
+PYTHONPATH=src uv run python -m latest_ai_development.main
+```
+
+The starter workflow accepts `POST http://localhost:8080/testing/ask` with a JSON
+body such as `{"topic": "CrewAI"}`. Its reporting task writes `/data/report.md`;
+ensure that location is writable, or set its `output_file` in `crew.py` to a writable
+local path before running the standalone workflow.
 
 ## 7. Development Guidelines
 
